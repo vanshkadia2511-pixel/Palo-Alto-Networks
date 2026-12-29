@@ -14,11 +14,17 @@ import seaborn as sns
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.config import BURNOUT_COLORS, DIMENSION_LABELS, ENGAGEMENT_DIMENSIONS  # noqa: E402
+from src.config import (  # noqa: E402
+    BURNOUT_COLORS,
+    DEFAULT_ENGAGEMENT_THRESHOLD,
+    DIMENSION_LABELS,
+    ENGAGEMENT_DIMENSIONS,
+)
 from src.data_loader import load_and_prepare_dataset  # noqa: E402
 from src.metrics import (  # noqa: E402
     build_flagged_employees_table,
     build_priority_action_table,
+    compute_dimension_statistical_tests,
     compute_dimension_summary,
     compute_kpis,
     compute_overtime_wlb_matrix,
@@ -230,8 +236,23 @@ def save_static_charts(df: pd.DataFrame) -> None:
     plt.close(fig)
 
 
+def _compute_group_dimension_means(df: pd.DataFrame, group_col: str) -> list[dict[str, object]]:
+    """Compute mean 1-4 engagement and WLB ratings per cohort for artifact verification."""
+    cols = [*ENGAGEMENT_DIMENSIONS, "WorkLifeBalance"]
+    grouped = (
+        df.groupby(group_col, observed=False)
+        .agg(
+            Headcount=("Employee_ID", "count"),
+            **{col: (col, "mean") for col in cols},
+        )
+        .reset_index()
+    )
+    grouped = grouped[grouped["Headcount"] > 0].copy()
+    return grouped.to_dict(orient="records")
+
+
 def export_verified_summary(df: pd.DataFrame, report_dict: dict) -> dict:
-    threshold = 45.0
+    threshold = DEFAULT_ENGAGEMENT_THRESHOLD
     summary = {
         "validation_report": report_dict,
         "overall_kpis": compute_kpis(df, engagement_threshold=threshold),
@@ -259,6 +280,11 @@ def export_verified_summary(df: pd.DataFrame, report_dict: dict) -> dict:
         "overtime_wlb_matrix": compute_overtime_wlb_matrix(df).to_dict(orient="records"),
         "statistical_tests": compute_statistical_tests(df),
         "secondary_statistical_tests": compute_secondary_statistical_tests(df),
+        "dimension_statistical_tests": compute_dimension_statistical_tests(df),
+        "overtime_dimension_means": _compute_group_dimension_means(df, "OverTime"),
+        "manager_tenure_dimension_means": _compute_group_dimension_means(
+            df, "Manager_Tenure_Band"
+        ),
         "priority_hotspots_top10": build_priority_action_table(df, threshold).head(10).to_dict(orient="records"),
         "alert_tier_counts": build_flagged_employees_table(df, threshold)["Alert_Tier"].value_counts().to_dict(),
         "workload_stress_tiers": compute_segment_summary(df, "Workload_Stress_Indicator", threshold).to_dict(orient="records"),

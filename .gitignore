@@ -16,3 +16,6 @@ Thumbs.db
 # Environment secrets (none required for this app, kept as safeguard)
 .env
 *.local
+
+# Exported manager action rosters
+palo_alto_burnout_engagement_alerts*.csv

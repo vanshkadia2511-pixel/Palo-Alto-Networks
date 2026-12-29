@@ -4,8 +4,9 @@
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50%2B-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![Tests](https://img.shields.io/badge/pytest-16%20passed-34D399)](#testing-and-quality)
-[![Ruff](https://img.shields.io/badge/lint-ruff%20clean-2DD4BF)](#testing-and-quality)
+[![Tests](https://img.shields.io/badge/pytest-26%20tests%20(rerun%20pending)-FBBF24)](#testing-and-quality)
+[![Ruff](https://img.shields.io/badge/lint-ruff%20(rerun%20pending)-FBBF24)](#testing-and-quality)
+[![pip-audit](https://img.shields.io/badge/security-pip--audit%20(rerun%20pending)-FBBF24)](#testing-and-quality)
 
 An interactive **Streamlit Diagnostic Application**, **Research Paper**, and **Government Stakeholder Executive Brief** built to uncover early-warning burnout risk, workload stress, cross-dimension satisfaction gaps, career-stagnation patterns, and manager-transition hotspots across **`1,470` employee records** (`Palo Alto Networks.csv`).
 
@@ -31,7 +32,7 @@ An interactive **Streamlit Diagnostic Application**, **Research Paper**, and **G
 
 ## Live Dashboard Preview
 
-*(Captured directly from the live running Streamlit app in headless Chrome at `1440×960`, dark theme, across all 5 diagnostic tabs + active OverTime filter with zero console/JS/HTTP errors and zero Streamlit deprecation warnings.)*
+*(Pre-Phase-2 baseline captured directly from the live running Streamlit app in headless Chrome at `1440×960`, dark theme, across all 5 diagnostic tabs + active OverTime filter with zero console/JS/HTTP errors and zero Streamlit deprecation warnings. Note: sidebar screenshots show Streamlit's default `200MB` label captured before `maxUploadSize = 10` MB was configured in `.streamlit/config.toml`; post-edit browser rerun is `NOT VERIFIED`.)*
 
 | Engagement Overview (`n = 1,470`) | Burnout & Workload Risk Dashboard |
 |---|---|
@@ -127,7 +128,7 @@ flowchart LR
 | Data Processing | **Pandas & NumPy** | CSV ingestion, ordinal validation, normalization, and cohort aggregations |
 | Statistics | **SciPy (`scipy.stats`)** | Mann-Whitney U and Chi-Square tests for contextual validation |
 | Visualization | **Plotly, Matplotlib, Seaborn** | 22 interactive dashboard charts and 6 publication-ready static PNG exports |
-| Quality & Testing | **pytest, Ruff & Chrome CDP** | Unit/integration tests, linting, and headless Chrome DevTools Protocol checks |
+| Quality & Testing | **pytest, Ruff, pip-audit & Chrome CDP** | Unit/integration tests, linting, dependency CVE scanning, and headless Chrome DevTools Protocol checks |
 
 ---
 
@@ -165,9 +166,9 @@ flowchart LR
 ## Project Folder Structure
 
 ```text
-project10/
+Palo Alto Networks/
 ├── .streamlit/
-│   └── config.toml                                    # Dark telemetry UI theme configuration
+│   └── config.toml                                    # Dark UI theme, 10 MB upload limit & telemetry off
 ├── assets/
 │   ├── charts/                                        # 6 verified static PNG visualizations
 │   │   ├── 01_burnout_matrix_heatmap.png
@@ -203,11 +204,12 @@ project10/
 │   ├── test_app_smoke.py                              # Streamlit AppTest integration tests
 │   ├── test_charts.py                                 # All 22 chart builders + empty guards
 │   ├── test_data_loader.py                            # Ingestion, blank text & imputation tests
-│   └── test_metrics.py                                # KPI, secondary context & edge-case tests
+│   └── test_metrics.py                                # KPI, context, edge-case & CSV sanitization tests
 ├── app.py                                             # Streamlit application entrypoint
 ├── Palo Alto Networks.csv                             # Client-provided HR dataset (1,470 rows)
-├── pyproject.toml                                     # Ruff & pytest configuration
-├── requirements.txt                                   # Python package dependencies
+├── pyproject.toml                                     # Project deps, Ruff & pytest configuration
+├── requirements.txt                                   # Runtime dependencies (Streamlit Cloud safe)
+├── requirements-dev.txt                               # Dev/test/lint/CDP/pip-audit dependencies
 └── README.md
 ```
 
@@ -222,7 +224,11 @@ project10/
    ```
 2. **Install dependencies:**
    ```bash
+   # Runtime only (Streamlit app)
    pip install -r requirements.txt
+
+   # Development, testing, lint, CDP browser check & CVE audit
+   pip install -r requirements-dev.txt
    ```
 3. **Run the Streamlit dashboard locally:**
    ```bash
@@ -233,12 +239,20 @@ project10/
    ```bash
    python scripts/generate_analysis_artifacts.py
    ```
+6. *(Optional)* Run dependency vulnerability scan and live headless Chrome audit (requires `requirements-dev.txt`):
+   ```bash
+   # Dependency CVE audit on runtime packages
+   pip-audit -r requirements.txt
+
+   # Automated headless Chrome CDP verification & screenshot capture
+   python scripts/verify_live_browser.py
+   ```
 
 ---
 
 ## Testing and Quality
 
-Verified using `.venv`:
+Run locally using `.venv` *(post-edit reruns pending)*:
 
 ```bash
 # Static lint check
@@ -248,9 +262,10 @@ ruff check src app.py tests scripts
 pytest -v
 ```
 
-- **Observed Lint Output:** `All checks passed!`
-- **Observed Test Output:** `16 passed` (`tests/test_data_loader.py`: 4, `tests/test_metrics.py`: 6, `tests/test_charts.py`: 2, `tests/test_app_smoke.py`: 4).
-- **Live Browser Verification (`scripts/verify_live_browser.py`):** Headless Chrome CDP (`1440×960`) verified initial render, all 5 diagnostic tabs (`Engagement Health Overview`, `Burnout Risk Dashboard`, `Role & Career Stage Analysis`, `Manager Action Panel`, `Contextual Attrition & Data Audit`), all 22 Plotly charts, Tab 3 demographic/education/performance expander tables, Tab 4 `Download Action Roster (CSV)` file export (`552` rows, all `PAN-*` de-identified IDs), live `OverTime = Yes` filter (`59.5 / 100`, `71.2 / 100`) + `Reset Filters` (`57.4 / 100`), sidebar `st.file_uploader` edge-case CSV ingestion (`10` rows with null/blank/out-of-spec values -> audit banners & `59.2 / 100` engagement -> clear back to `1,470`), invalid-schema CSV graceful error banner (`Unable to load dataset` -> clear back to `1,470`), zero console/JS/HTTP errors, and zero Streamlit deprecation warnings (`width="stretch"`).
+- **Observed Lint Output:** Pre-edit baseline reported `All checks passed!`; post-edit `ruff` rerun is `NOT VERIFIED` / `rerun pending`.
+- **Observed Test Output:** `26` test functions are defined in source (`tests/test_data_loader.py`: 11, `tests/test_metrics.py`: 9 including CSV export sanitization, `tests/test_charts.py`: 2, `tests/test_app_smoke.py`: 4). Earlier verified baseline was `16 passed` before Phase 2 / Step 2 test expansions and edits were applied; post-edit `pytest` rerun is `NOT VERIFIED` / `rerun pending`.
+- **Dependency Security Audit (`pip-audit -r requirements.txt`):** Configured in `requirements-dev.txt` and `pyproject.toml`; execution status is `NOT VERIFIED` / `rerun pending`.
+- **Live Browser Verification (`scripts/verify_live_browser.py`):** *(Pre-edit baseline)* Headless Chrome CDP (`1440×960`) verified initial render, all 5 diagnostic tabs (`Engagement Health Overview`, `Burnout Risk Dashboard`, `Role & Career Stage Analysis`, `Manager Action Panel`, `Contextual Attrition & Data Audit`), all 22 Plotly charts, Tab 3 demographic/education/performance expander tables, Tab 4 `Download Action Roster (CSV)` file export (`552` rows, all `PAN-*` de-identified IDs), live `OverTime = Yes` filter (`59.5 / 100`, `71.2 / 100`) + `Reset Filters` (`57.4 / 100`), sidebar `st.file_uploader` edge-case CSV ingestion (`10` rows with null/blank/out-of-spec values -> audit banners & `59.2 / 100` engagement -> clear back to `1,470`), invalid-schema CSV graceful error banner (`Unable to load dataset` -> clear back to `1,470`), zero console/JS/HTTP errors, and zero Streamlit deprecation warnings (`width="stretch"`). Post-edit browser rerun is `NOT VERIFIED` / `rerun pending`.
 
 ---
 
@@ -269,8 +284,13 @@ pytest -v
 ## Limitations, Privacy & Data Provenance
 
 - **Data Provenance:** `Palo Alto Networks.csv` (`1,470` records, `31` fields) has `0` missing values and `0` duplicates. Role titles (`Laboratory Technician`, `Healthcare Representative`, `Manufacturing Director`) match a generalized HR benchmark structure adapted to the Palo Alto Networks case study, and `PerformanceRating` contains only `{3, 4}`. Production cybersecurity rollout should calibrate against internal HRIS & longitudinal quarterly surveys.
-- **Privacy & Ethical Use:** The CSV omits all PII; deterministic anonymized identifiers (`PAN-0001`..`PAN-1470`) are generated strictly for triage. Historical `Attrition` is used solely for contextual validation (Step 6)—never for automated disciplinary scoring or predictive termination profiling.
-- **Repository & Deployment:** GitHub Repository: https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks | Streamlit Community Cloud URL: `[NEEDS INPUT]` (if external hosting is required for final submission).
+- **Privacy, Exports & Upload Hardening:**
+  - The source CSV omits direct PII; deterministic anonymized identifiers (`PAN-0001`..`PAN-1470`) are generated strictly for triage.
+  - **De-identified Row-Level CSV Export (Not Aggregate-Only):** The Manager Action Panel downloads `palo_alto_burnout_engagement_alerts.csv` at the **individual row level** containing `PAN-*` IDs **plus quasi-identifiers** (`Department`, `JobRole`, `JobLevel`, `YearsAtCompany`, `YearsSinceLastPromotion`) and diagnostic scores. Restrict access to authorized HR/leadership personnel.
+  - **CSV Formula-Injection Mitigation (`CWE-1236`):** `_sanitize_csv_for_export()` in [`src/dashboard_sections.py`](src/dashboard_sections.py) prefixes string and categorical cell values starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with a leading `'`.
+  - **Upload Limit & Telemetry:** [`.streamlit/config.toml`](.streamlit/config.toml) sets `maxUploadSize = 10` MB for optional CSV uploads and `gatherUsageStats = false`.
+  - **Ethical Use:** Historical `Attrition` is used solely for contextual validation (Step 6)—never for automated disciplinary scoring or predictive termination profiling.
+- **Repository & Deployment:** GitHub Repository: https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks (`origin = https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git`; `main == origin/main` at `f345498` prior to Phase 2 edits; live remote HTTP reachability not checked) | Streamlit Community Cloud URL: `[NEEDS INPUT]` (if external hosting is required for final submission).
 
 ---
 

@@ -3,6 +3,24 @@ name = "palo-alto-engagement-burnout-diagnostics"
 version = "1.0.0"
 description = "Employee Engagement, Satisfaction, and Burnout Diagnostic Analysis at Palo Alto Networks"
 requires-python = ">=3.10"
+dependencies = [
+    "streamlit>=1.50.0",
+    "pandas>=2.2.0",
+    "numpy>=1.26.0",
+    "scipy>=1.13.0",
+    "plotly>=5.24.0",
+    "matplotlib>=3.9.0",
+    "seaborn>=0.13.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.9.0",
+    "requests>=2.31.0",
+    "websockets>=12.0",
+    "pip-audit>=2.7.0",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -10,7 +28,7 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

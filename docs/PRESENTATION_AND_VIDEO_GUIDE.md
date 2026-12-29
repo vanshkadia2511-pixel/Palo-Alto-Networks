@@ -90,11 +90,11 @@ flowchart LR
 
 | Deliverable / Requirement | Status | Evidence | Remaining User Action |
 |---|---|---|---|
-| Analytical Methodology (Steps 1–6) & 5 KPIs | `IMPLEMENTED` & `TESTED` | `src/data_loader.py`, `src/metrics.py`, `tests/test_metrics.py` | None |
-| Streamlit Live Analytics Dashboard (4 Modules + Filters) | `IMPLEMENTED` & `TESTED` | `app.py`, `src/dashboard_sections.py`, `tests/test_app_smoke.py` (`4/4` pass), `scripts/verify_live_browser.py` (`0` errors, `assets/screenshots/01`–`06`) | Deploy to Streamlit Community Cloud if public URL required (`[NEEDS INPUT]`) |
+| Analytical Methodology (Steps 1–6) & 5 KPIs | `IMPLEMENTED` *(rerun pending)* | `src/data_loader.py` (`tests/test_data_loader.py`: `11` test functions, earlier baseline `4/4` pass), `src/metrics.py` (`tests/test_metrics.py`: `9` test functions, earlier baseline `6/6` pass); post-edit reruns `NOT VERIFIED` | Re-run `pytest` locally after Step 2 edits |
+| Streamlit Live Analytics Dashboard (4 Modules + Filters) | `IMPLEMENTED` *(post-edit rerun pending)* | `app.py`, `src/dashboard_sections.py`, `tests/test_app_smoke.py` (`4` test functions in source; pre-edit baseline `4/4` pass; post-edit rerun `NOT VERIFIED`), `scripts/verify_live_browser.py` (`0` errors pre-edit, `assets/screenshots/01`–`06`) | Re-run `pytest` & `verify_live_browser.py`; deploy to Streamlit Community Cloud if public URL required (`[NEEDS INPUT]`) |
 | Research Paper (EDA, insights, recommendations) | `IMPLEMENTED` | `docs/RESEARCH_PAPER.md` + `assets/charts/*.png` | Export to PDF/DOCX if portal requires file upload |
 | Executive Summary for Government Stakeholders | `IMPLEMENTED` | `docs/EXECUTIVE_SUMMARY_GOVERNMENT_STAKEHOLDERS.md` | Review & export if PDF required |
-| Professional GitHub `README.md` | `IMPLEMENTED` | `README.md` | Push repo to public GitHub URL (`[NEEDS INPUT]` remote URL) |
+| Professional GitHub `README.md` | `IMPLEMENTED` | `README.md` | Local Git initialized with `origin = https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git` (`main == origin/main` at `f345498` prior to Phase 2 edits; live remote HTTP reachability not checked). Set `.git/config` `user.email` (`[NEEDS INPUT]`) and push Phase 2 edits |
 | Part A Demo Video + Part B Feedback Video (Unified Mentor) | `READY TO RECORD` | Timed script & cue cards below | Record Part A screen+cam demo & genuine Part B reflection video |
 
 ---
@@ -107,18 +107,18 @@ flowchart LR
 
 | Chapter | Time | Duration | Mode | Core Message |
 |---|---:|---:|---|---|
-| 1. Hook & Business Problem | `00:00–00:50` | `50s` | Camera + Title Slide/App Hero | Shift from post-exit attrition tracking to early burnout detection |
-| 2. Dataset & 5-KPI Architecture | `00:50–02:00` | `70s` | Screen (`README.md` Mermaid + Top KPI Banner) | Explain `1,470` records, data validation, and 5 intuitive KPIs |
-| 3. Live Demo: Engagement & Burnout Paradox | `02:00–03:45` | `105s` | Screen (Tab 1 & Tab 2 + OverTime Toggle) | Show why `60.1` Engagement in High Burnout still yields `33.3%` attrition |
-| 4. Live Demo: Roles, Career Stage & Action Panel | `03:45–05:30` | `105s` | Screen (Tab 3 & Tab 4 + Threshold Slider) | Demo Research Scientists, Stagnation, P1/P2/P3 Alerts & CSV export |
-| 5. Validation, Ethics & AI-Assisted Process | `05:30–06:25` | `55s` | Screen (Tab 5 + `docs/` glimpse) | Show Mann-Whitney/Chi-Square proof, zero PII, honest limitations |
-| 6. Business Value & Closing | `06:25–07:00` | `35s` | On-Camera Full Screen | Summarize preventive retention impact and thank viewers |
+| 1. Hook & Business Problem | `00:00–01:00` | `60s` | Camera + Title Slide/App Hero | Shift from post-exit attrition tracking to early burnout detection |
+| 2. Dataset & 5-KPI Architecture | `01:00–02:10` | `70s` | Screen (`README.md` Mermaid + Top KPI Banner) | Explain `1,470` records, data validation, and 5 intuitive KPIs |
+| 3. Live Demo: Engagement & Burnout Paradox | `02:10–03:55` | `105s` | Screen (Tab 1 & Tab 2 + OverTime Toggle) | Show why `60.1` Engagement in High Burnout still yields `33.3%` attrition |
+| 4. Live Demo: Roles, Career Stage & Action Panel | `03:55–05:30` | `95s` | Screen (Tab 3 & Tab 4 + Threshold Slider) | Demo Research Scientists, Stagnation, P1/P2/P3 Alerts & CSV export |
+| 5. Validation, Ethics & AI-Assisted Process | `05:30–06:30` | `60s` | Screen (Tab 5 + `docs/` glimpse) | Show Mann-Whitney/Chi-Square proof, zero PII, honest limitations |
+| 6. Business Value & Closing | `06:30–07:00` | `30s` | On-Camera Full Screen | Summarize preventive retention impact and thank viewers |
 
 ---
 
 ## 9. Complete Timed Spoken Script (`07:00` | ~115–125 WPM)
 
-### Chapter 1 — Opening & Business Problem (`00:00–00:50`)
+### Chapter 1 — Opening & Business Problem (`00:00–01:00`)
 - **VISUAL:** On-camera intro transitioning at `00:25` to browser showing `http://localhost:8501` hero banner.
 - **ACTION:** Smile into camera; switch to screen share showing top dashboard KPI strip.
 - **SPOKEN SCRIPT:**
@@ -126,7 +126,7 @@ flowchart LR
 - **TRANSITION:** "Let's start with what data powers this tool and how those five KPIs work."
 - **PRESENTATION TIP:** Pause 1 second after "That is too late" for emphasis.
 
-### Chapter 2 — Dataset, Architecture & Five KPIs (`00:50–02:00`)
+### Chapter 2 — Dataset, Architecture & Five KPIs (`01:00–02:10`)
 - **VISUAL:** Top KPI Banner in Streamlit (`57.4 / 100`, `34.8 / 100`, `2.76 / 4.0`, `45.3 / 100`, `38.7 / 100`) and quick glance at Mermaid diagram in `README.md`.
 - **ACTION:** Hover cursor across each of the 5 metric cards from left to right.
 - **SPOKEN SCRIPT:**
@@ -134,7 +134,7 @@ flowchart LR
 - **TRANSITION:** "Now let's jump into the live dashboard to see what these metrics actually reveal."
 - **PRESENTATION TIP:** Keep cursor movements slow and deliberate as you name each KPI.
 
-### Chapter 3 — Live Demo: Engagement Health & The Burnout Paradox (`02:00–03:45`)
+### Chapter 3 — Live Demo: Engagement Health & The Burnout Paradox (`02:10–03:55`)
 - **VISUAL:** Tab 1 (`Engagement Health Overview`), then click Tab 2 (`Burnout Risk Dashboard`), then toggle Sidebar `Overtime Filter`.
 - **ACTION:** Point to the Stacked Bar Chart in Tab 1, then switch to Tab 2, highlight the `OverTime = Yes, WLB = 1` cell (`45.5%`) and scroll briefly to the `OverTime vs. Non-Overtime` and `Workload Stress Gradient (0–100)` charts.
 - **SPOKEN SCRIPT:**
@@ -142,15 +142,15 @@ flowchart LR
 - **TRANSITION:** "So which roles, career stages, and manager transitions carry the highest strain? Let's check Module 3."
 - **PRESENTATION TIP:** Slow down slightly on `60.1`, `33.3%`, `9.1%`, and `41.9%`—these are your strongest empirical anchors.
 
-### Chapter 4 — Live Demo: Roles, Career Stage & Manager Action Panel (`03:45–05:30`)
+### Chapter 4 — Live Demo: Roles, Career Stage & Manager Action Panel (`03:55–05:30`)
 - **VISUAL:** Tab 3 (`Role & Career Stage Analysis`) followed by Tab 4 (`Manager Action Panel`) + Sidebar sliders.
 - **ACTION:** Point to `Research Scientist` bubble and `Promotion Lag` / `Manager Tenure` charts in Tab 3; switch to Tab 4, point to the `Intervention Priority` and `Primary Dissatisfaction Gap` charts, drag `Engagement Alert Threshold` from `45` to `50`, filter `Department` to `Sales`, then click `Reset Filters`.
 - **SPOKEN SCRIPT:**
-  > "In Module 3, clear hotspots emerge. Research Scientists carry the highest overtime load at 33.2 percent and the highest High-Burnout share at 11 percent. Meanwhile, Research Directors have the lowest Engagement Index at 55.5 and 35 percent career stagnation, even though very few leave—what we call silent disengagement. Our stagnation and context charts also spotlight two hidden drivers: five-plus years without promotion lowers Satisfaction Stability to 43.3, and employees in year zero with a new manager leave at 32.3 percent versus 11 percent at six-plus years. Now look at Module 4, the Manager Action Panel. Managers immediately see top priority segments and which satisfaction gap drives alerts. Watch as I raise the Engagement Threshold slider or filter to Sales: P1 Critical alerts, priority charts, and the de-identified CSV action roster update instantly."
+  > "In Module 3, clear hotspots emerge. Research Scientists carry the highest overtime at 33.2 percent and High-Burnout share at 11 percent. Research Directors have the lowest Engagement at 55.5 and 35 percent stagnation despite low departures—silent disengagement. Two context patterns stand out: five-plus years without promotion coincides with 43.3 Satisfaction Stability—not statistically significant overall at p=0.11—and year-zero manager transitions show 32.3 percent attrition versus 11 percent at six-plus years, partly reflecting lower-paid newer hires. In Module 4, the Manager Action Panel highlights priority segments and dissatisfaction drivers. Watch as I raise the Engagement Threshold slider or filter to Sales: P1 Critical alerts, priority charts, and the de-identified CSV action roster update instantly."
 - **TRANSITION:** "Before wrapping up, let's check statistical validation and ethical boundaries in Module 5."
 - **PRESENTATION TIP:** Wait 2 seconds after adjusting the slider so the audience sees the charts and numbers refresh.
 
-### Chapter 5 — Validation, Ethics & AI-Assisted Workflow (`05:30–06:25`)
+### Chapter 5 — Validation, Ethics & AI-Assisted Workflow (`05:30–06:30`)
 - **VISUAL:** Tab 5 (`Contextual Attrition & Data Audit`), scrolling briefly to the Mann-Whitney and Chi-Square table.
 - **ACTION:** Highlight `p = 5.84e-10` and `p = 2.56e-15`, then show Data Validation summary (`0` missing, `0` duplicates).
 - **SPOKEN SCRIPT:**
@@ -158,7 +158,7 @@ flowchart LR
 - **TRANSITION:** "Let's wrap up with the business impact of this system."
 - **PRESENTATION TIP:** Keep tone candid and grounded when explaining data provenance and AI-assisted role.
 
-### Chapter 6 — Closing & Business Impact (`06:25–07:00`)
+### Chapter 6 — Closing & Business Impact (`06:30–07:00`)
 - **VISUAL:** Return to full-screen camera (or subtle view of Dashboard Hero Banner).
 - **ACTION:** Maintain confident eye contact.
 - **SPOKEN SCRIPT:**
@@ -171,13 +171,13 @@ flowchart LR
 
 | Chapter | Spoken Words (Body + Transition) | Est. Speak Time (@120 WPM) | Navigation / Demo Buffer | Planned Slot |
 |---|---:|---:|---:|---:|
-| 1. Opening | `110` words (`100 + 10`) | `~55s` | — | `00:00–00:55` (`55s`) |
-| 2. Data & 5 KPIs | `114` words (`100 + 14`) | `~57s` | `13s` | `00:55–02:05` (`70s`) |
-| 3. Burnout & Stress Paradox | `153` words (`137 + 16`) | `~77s` | `28s` | `02:05–03:50` (`105s`) |
-| 4. Career, Context & Action Panel | `146` words (`132 + 14`) | `~73s` | `27s` | `03:50–05:30` (`100s`) |
+| 1. Opening | `114` words (`100 + 14`) | `~57s` | `3s` | `00:00–01:00` (`60s`) |
+| 2. Data & 5 KPIs | `114` words (`100 + 14`) | `~57s` | `13s` | `01:00–02:10` (`70s`) |
+| 3. Burnout & Stress Paradox | `153` words (`137 + 16`) | `~77s` | `28s` | `02:10–03:55` (`105s`) |
+| 4. Career, Context & Action Panel | `125` words (`112 + 13`) | `~63s` | `32s` | `03:55–05:30` (`95s`) |
 | 5. Validation & AI Process | `111` words (`101 + 10`) | `~56s` | `4s` | `05:30–06:30` (`60s`) |
 | 6. Closing | `50` words | `~25s` | `5s` | `06:30–07:00` (`30s`) |
-| **Total** | **`684` words (`620` body + `64` transitions)** | **`~5m 42s`** | **`~1m 18s`** | **`07:00` (`420s`)** |
+| **Total** | **`667` words (`600` body + `67` transitions)** | **`~5m 34s`** | **`~1m 26s`** | **`07:00` (`420s`)** |
 
 ---
 
@@ -194,7 +194,7 @@ flowchart LR
 1. **Why not just build an attrition prediction ML model?**  
    *Answer:* The client explicitly requested preventive employee experience diagnostics rather than reactive churn prediction. Rule-based KPIs (`Burnout Risk`, `Stability`, `Workload Stress`) are 100% transparent, auditable for government/HR stakeholders, and tell managers *why* a team is strained—not just a black-box probability.
 2. **Why is Engagement higher (`60.1`) in the High Burnout tier than Low Risk (`56.7`)?**  
-   *Answer:* Verified in `Palo Alto Networks.csv`: overtime staff (`n = 416`) show higher mean `EnvironmentSatisfaction` (`2.84` vs `2.67`) and `JobSatisfaction` (`2.77` vs `2.71`), pulling Engagement up—yet when `WorkLifeBalance <= 2`, `33.3%` still leave. Dedicated performers burn out quietly unless balance and overtime are monitored alongside engagement.
+   *Answer:* Overtime staff (`n = 416`) record a higher composite `Engagement Index` (`59.48` vs. `56.63` for non-overtime staff, verified in `assets/verified_metrics_summary.json` -> `overtime_split`), pulling the High Burnout tier mean up—yet when `WorkLifeBalance <= 2`, `33.3%` still leave. Individual per-dimension `overtime_dimension_means` are wired in `scripts/generate_analysis_artifacts.py` and remain `pending artifact regeneration` in `assets/verified_metrics_summary.json`. Dedicated performers burn out quietly unless balance and overtime are monitored alongside engagement.
 3. **How is Satisfaction Stability Score calculated?**  
    *Answer:* Using population standard deviation (`ddof=0`) across the four `1–4` engagement dimensions divided by `1.5` (the mathematical maximum `pstdev` of four `[1, 4]` ratings: `1, 1, 4, 4`), subtracted from `1` and scaled `0–100`.
 4. **Is this live Palo Alto Networks employee data?**  
@@ -210,7 +210,7 @@ flowchart LR
 - **Card 2 (KPIs):** Engagement `57.4` | Burnout `34.8` (`8.6%` High Risk) | WLB `2.76` | Stability `45.3` | Stress `38.7`.
 - **Card 3 (Centerpiece Insight):** High Burnout Eng = `60.1`, Attrition = `33.3%` (`45.5%` at `WLB=1`) vs Low Risk `9.1%`! Workload Stress `0 -> 100` climbs `4.3% -> 41.9%`!
 - **Card 4 (Hotspots, Context & Action):** Research Scientists (`11.0%` burnout) | Research Directors (`55.5` eng, silent) | Promo Lag `5+y` (`43.3` stability) | New Mgr `0y` (`32.3%` attr) | Threshold slider + hotspot charts + CSV export.
-- **Card 5 (Validation & Integrity):** `p = 5.84e-10` | Zero PII (`PAN-0001`) | Benchmark schema caveat | `pytest` + `ruff` verified.
+- **Card 5 (Validation & Integrity):** `p = 5.84e-10` | Zero PII (`PAN-0001`) | Benchmark schema caveat | `pytest` + `ruff` *(re-run post-edit)*.
 
 ---
 

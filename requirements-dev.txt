@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest>=8.3.0
+ruff>=0.9.0
+# Support scripts/verify_live_browser.py (Chrome DevTools Protocol audit)
+requests>=2.31.0
+websockets>=12.0
+pip-audit>=2.7.0

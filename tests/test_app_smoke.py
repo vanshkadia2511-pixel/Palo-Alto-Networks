@@ -37,10 +37,17 @@ def test_app_all_sidebar_filters_and_reset() -> None:
     assert not at.exception
     assert "126 High Risk" in at.metric[1].delta
 
-    # 2. Department filter (cascading JobRole update)
+    # 2. Department filter (cascading JobRole update on full Sales department = 446)
+    ot_radio = [r for r in at.radio if r.label == "Overtime Filter"][0]
+    ot_radio.set_value("All").run()
     dept_ms = [m for m in at.multiselect if m.label == "Department"][0]
     dept_ms.set_value(["Sales"]).run()
     assert not at.exception
+    assert "446 employees" in at.caption[0].value
+    role_ms = [m for m in at.multiselect if m.label == "Job Role"][0]
+    assert "Research Scientist" not in role_ms.value
+    assert "Research Scientist" not in role_ms.options
+    assert "Sales Executive" in role_ms.value
 
     # 3. Engagement threshold slider
     eng_slider = [s for s in at.slider if "Engagement Alert Threshold" in s.label][0]

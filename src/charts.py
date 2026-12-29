@@ -7,7 +7,16 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-from src.config import BURNOUT_COLORS, DIMENSION_LABELS, ENGAGEMENT_DIMENSIONS, PALETTE
+from src.config import (
+    ALERT_TIER_P1,
+    ALERT_TIER_P2,
+    ALERT_TIER_P3,
+    BURNOUT_COLORS,
+    BURNOUT_RISK_ORDER,
+    DIMENSION_LABELS,
+    ENGAGEMENT_DIMENSIONS,
+    PALETTE,
+)
 
 _BASE_LAYOUT = {
     "paper_bgcolor": "rgba(0,0,0,0)",
@@ -25,6 +34,21 @@ _BASE_LAYOUT = {
 }
 
 
+def _padded_upper_limit(
+    series_list: list[pd.Series],
+    min_upper: float,
+    pad: float = 1.22,
+) -> float:
+    """Compute a data-driven y-axis ceiling with headroom to prevent label clipping."""
+    max_val = 0.0
+    for series in series_list:
+        if not series.empty:
+            candidate = float(series.max())
+            if pd.notna(candidate) and candidate > max_val:
+                max_val = candidate
+    return max(min_upper, max_val * pad)
+
+
 def _apply_theme(fig: go.Figure, title: str, height: int = 400) -> go.Figure:
     fig.update_layout(
         **_BASE_LAYOUT,
@@ -33,6 +57,58 @@ def _apply_theme(fig: go.Figure, title: str, height: int = 400) -> go.Figure:
     )
     fig.update_xaxes(gridcolor="rgba(148,163,184,0.14)", zeroline=False)
     fig.update_yaxes(gridcolor="rgba(148,163,184,0.14)", zeroline=False)
+    return fig
+
+
+def _build_dual_axis_bar_line_chart(
+    df: pd.DataFrame,
+    *,
+    x_labels: list[str],
+    bar_col: str,
+    bar_name: str,
+    bar_color: str,
+    line_col: str,
+    line_name: str,
+    line_color: str,
+    title: str,
+    height: int,
+    y2_title: str,
+    y2_range: list[float | int],
+    y1_title: str = "Engagement Index (0-100)",
+    y1_range: list[float | int] | None = None,
+    line_marker: dict[str, int] | None = None,
+) -> go.Figure:
+    """Build a themed dual-axis single-bar + single-line Plotly figure."""
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    if not df.empty:
+        fig.add_trace(
+            go.Bar(
+                name=bar_name,
+                x=x_labels,
+                y=df[bar_col],
+                marker_color=bar_color,
+                text=df[bar_col].round(1),
+                textposition="inside",
+                insidetextanchor="start",
+                textfont={"color": "#0E1117", "size": 10},
+            ),
+            secondary_y=False,
+        )
+        scatter_kwargs: dict[str, object] = {
+            "name": line_name,
+            "x": x_labels,
+            "y": df[line_col],
+            "mode": "lines+markers+text",
+            "text": df[line_col].round(1).astype(str) + "%",
+            "textposition": "top center",
+            "line": {"color": line_color, "width": 3},
+        }
+        if line_marker is not None:
+            scatter_kwargs["marker"] = line_marker
+        fig.add_trace(go.Scatter(**scatter_kwargs), secondary_y=True)
+    fig = _apply_theme(fig, title, height=height)
+    fig.update_yaxes(title_text=y1_title, range=y1_range or [0, 100], secondary_y=False)
+    fig.update_yaxes(title_text=y2_title, range=y2_range, secondary_y=True, showgrid=False)
     return fig
 
 
@@ -133,7 +209,10 @@ def chart_stability_vs_engagement(df: pd.DataFrame, threshold: float) -> go.Figu
         x="Engagement_Index",
         y="Satisfaction_Stability_Score",
         color="Burnout_Risk_Level",
+        symbol="Burnout_Risk_Level",
         color_discrete_map=BURNOUT_COLORS,
+        symbol_map={"Low": "circle", "Medium": "square", "High": "diamond"},
+        category_orders={"Burnout_Risk_Level": BURNOUT_RISK_ORDER},
         opacity=0.72,
         hover_data=["Employee_ID", "Department", "JobRole", "WorkLifeBalance", "OverTime", "Primary_Gap_Dimension"],
         labels={
@@ -178,17 +257,31 @@ def chart_overtime_wlb_heatmap(matrix_df: pd.DataFrame) -> go.Figure:
             "OverTime × Work-Life Balance Risk Matrix (Contextual Attrition %)",
             height=370,
         )
-    pivot_attr = matrix_df.pivot(index="OverTime", columns="WorkLifeBalance", values="Contextual_Attrition_Pct").fillna(0)
-    pivot_n = matrix_df.pivot(index="OverTime", columns="WorkLifeBalance", values="Headcount").fillna(0)
+    pivot_attr = matrix_df.pivot(
+        index="OverTime", columns="WorkLifeBalance", values="Contextual_Attrition_Pct"
+    )
+    pivot_n = (
+        matrix_df.pivot(index="OverTime", columns="WorkLifeBalance", values="Headcount")
+        .reindex(index=pivot_attr.index, columns=pivot_attr.columns, fill_value=0)
+        .fillna(0)
+    )
 
-    z_vals = pivot_attr.to_numpy()
-    text_labels = [
-        [
-            f"Attr: {pivot_attr.iloc[i, j]:.1f}%<br>n={int(pivot_n.iloc[i, j])}"
-            for j in range(pivot_attr.shape[1])
-        ]
-        for i in range(pivot_attr.shape[0])
-    ]
+    z_vals: list[list[float | None]] = []
+    text_labels: list[list[str]] = []
+    for i in range(pivot_attr.shape[0]):
+        z_row: list[float | None] = []
+        t_row: list[str] = []
+        for j in range(pivot_attr.shape[1]):
+            n_val = int(pivot_n.iloc[i, j])
+            attr_val = pivot_attr.iloc[i, j]
+            if n_val == 0 or pd.isna(attr_val):
+                z_row.append(None)
+                t_row.append("n=0")
+            else:
+                z_row.append(float(attr_val))
+                t_row.append(f"Attr: {float(attr_val):.1f}%<br>n={n_val}")
+        z_vals.append(z_row)
+        text_labels.append(t_row)
 
     fig = go.Figure(
         data=go.Heatmap(
@@ -230,46 +323,52 @@ def chart_overtime_comparison(ot_df: pd.DataFrame) -> go.Figure:
                     textposition="outside",
                 )
             )
+    y_upper = (
+        _padded_upper_limit(
+            [
+                ot_df["Engagement_Index"],
+                ot_df["Burnout_Risk_Score"],
+                ot_df["Workload_Stress"],
+                ot_df["Contextual_Attrition_Pct"],
+            ],
+            min_upper=100.0,
+            pad=1.18,
+        )
+        if not ot_df.empty
+        else 100.0
+    )
     fig.update_layout(barmode="group", yaxis_title="Score / Rate (%)")
-    fig.update_yaxes(range=[0, 100])
+    fig.update_yaxes(range=[0, y_upper])
     return _apply_theme(fig, "OverTime vs. Non-Overtime: Engagement, Strain & Contextual Attrition", height=380)
 
 
 def chart_workload_stress_gradient(stress_df: pd.DataFrame) -> go.Figure:
     """Dual-axis view across the 6 Workload Stress Indicator tiers (0 to 100)."""
-    fig = make_subplots(specs=[[{"secondary_y": True}]])
-    if not stress_df.empty:
-        x_labels = [f"Stress {int(v)} (n={int(n)})" for v, n in zip(stress_df["Workload_Stress_Indicator"], stress_df["Headcount"], strict=True)]
-        fig.add_trace(
-            go.Bar(
-                name="Engagement Index (0-100)",
-                x=x_labels,
-                y=stress_df["Engagement_Index"],
-                marker_color=PALETTE["teal"],
-                text=stress_df["Engagement_Index"].round(1),
-                textposition="inside",
-                insidetextanchor="start",
-                textfont={"color": "#0E1117", "size": 10},
-            ),
-            secondary_y=False,
-        )
-        fig.add_trace(
-            go.Scatter(
-                name="Contextual Attrition (%)",
-                x=x_labels,
-                y=stress_df["Contextual_Attrition_Pct"],
-                mode="lines+markers+text",
-                text=stress_df["Contextual_Attrition_Pct"].round(1).astype(str) + "%",
-                textposition="top center",
-                line={"color": PALETTE["red"], "width": 3},
-                marker={"size": 8},
-            ),
-            secondary_y=True,
-        )
-    fig = _apply_theme(fig, "Workload Stress (0–100): Engagement vs. Attrition", height=380)
-    fig.update_yaxes(title_text="Engagement Index (0-100)", range=[0, 100], secondary_y=False)
-    fig.update_yaxes(title_text="Contextual Attrition (%)", range=[0, 52], secondary_y=True, showgrid=False)
-    return fig
+    x_labels = (
+        [f"Stress {int(v)} (n={int(n)})" for v, n in zip(stress_df["Workload_Stress_Indicator"], stress_df["Headcount"], strict=True)]
+        if not stress_df.empty
+        else []
+    )
+    y2_upper = (
+        _padded_upper_limit([stress_df["Contextual_Attrition_Pct"]], min_upper=52.0)
+        if not stress_df.empty
+        else 52.0
+    )
+    return _build_dual_axis_bar_line_chart(
+        stress_df,
+        x_labels=x_labels,
+        bar_col="Engagement_Index",
+        bar_name="Engagement Index (0-100)",
+        bar_color=PALETTE["teal"],
+        line_col="Contextual_Attrition_Pct",
+        line_name="Contextual Attrition (%)",
+        line_color=PALETTE["red"],
+        title="Workload Stress (0–100): Engagement vs. Attrition",
+        height=380,
+        y2_title="Contextual Attrition (%)",
+        y2_range=[0, y2_upper],
+        line_marker={"size": 8},
+    )
 
 
 def chart_workload_stress_drivers(travel_df: pd.DataFrame) -> go.Figure:
@@ -307,8 +406,20 @@ def chart_workload_stress_drivers(travel_df: pd.DataFrame) -> go.Figure:
                 textposition="outside",
             )
         )
+    y_upper = (
+        _padded_upper_limit(
+            [
+                travel_df["Engagement_Index"],
+                travel_df["High_Burnout_Pct"],
+                travel_df["Contextual_Attrition_Pct"],
+            ],
+            min_upper=72.0,
+        )
+        if not travel_df.empty
+        else 72.0
+    )
     fig.update_layout(barmode="group", yaxis_title="Score (0-100) / Share (%)")
-    fig.update_yaxes(range=[0, 72])
+    fig.update_yaxes(range=[0, y_upper])
     return _apply_theme(fig, "Business Travel Frequency: Engagement, Burnout & Contextual Attrition", height=380)
 
 
@@ -349,8 +460,20 @@ def chart_commute_stress(commute_df: pd.DataFrame) -> go.Figure:
                 textposition="outside",
             )
         )
+    y_upper = (
+        _padded_upper_limit(
+            [
+                commute_df["Engagement_Index"],
+                commute_df["High_Burnout_Pct"],
+                commute_df["Contextual_Attrition_Pct"],
+            ],
+            min_upper=72.0,
+        )
+        if not commute_df.empty
+        else 72.0
+    )
     fig.update_layout(barmode="group", yaxis_title="Score (0-100) / Share (%)")
-    fig.update_yaxes(range=[0, 72])
+    fig.update_yaxes(range=[0, y_upper])
     return _apply_theme(fig, "Commute Distance Impact on Engagement, Burnout & Attrition", height=380)
 
 
@@ -383,69 +506,55 @@ def chart_role_burnout_engagement(role_df: pd.DataFrame) -> go.Figure:
 
 def chart_career_stage_trends(level_df: pd.DataFrame, tenure_df: pd.DataFrame) -> tuple[go.Figure, go.Figure]:
     """Return dual-axis charts for JobLevel seniority and Company Tenure diagnostics."""
-    fig_lvl = make_subplots(specs=[[{"secondary_y": True}]])
-    if not level_df.empty:
-        x_lvl = [f"Level {int(v)} (n={int(n)})" for v, n in zip(level_df["JobLevel"], level_df["Headcount"], strict=True)]
-        fig_lvl.add_trace(
-            go.Bar(
-                x=x_lvl,
-                y=level_df["Engagement_Index"],
-                name="Engagement Index",
-                marker_color=PALETTE["blue"],
-                text=level_df["Engagement_Index"].round(1),
-                textposition="inside",
-                insidetextanchor="start",
-                textfont={"color": "#0E1117", "size": 10},
-            ),
-            secondary_y=False,
-        )
-        fig_lvl.add_trace(
-            go.Scatter(
-                x=x_lvl,
-                y=level_df["Contextual_Attrition_Pct"],
-                name="Contextual Attrition (%)",
-                mode="lines+markers+text",
-                text=level_df["Contextual_Attrition_Pct"].round(1).astype(str) + "%",
-                textposition="top center",
-                line={"color": PALETTE["accent"], "width": 3},
-            ),
-            secondary_y=True,
-        )
-    fig_lvl = _apply_theme(fig_lvl, "Engagement & Contextual Attrition by Job Seniority Level", height=380)
-    fig_lvl.update_yaxes(title_text="Engagement Index (0-100)", range=[0, 100], secondary_y=False)
-    fig_lvl.update_yaxes(title_text="Contextual Attrition (%)", range=[0, 40], secondary_y=True, showgrid=False)
+    x_lvl = (
+        [f"Level {int(v)} (n={int(n)})" for v, n in zip(level_df["JobLevel"], level_df["Headcount"], strict=True)]
+        if not level_df.empty
+        else []
+    )
+    y2_lvl_upper = (
+        _padded_upper_limit([level_df["Contextual_Attrition_Pct"]], min_upper=40.0)
+        if not level_df.empty
+        else 40.0
+    )
+    fig_lvl = _build_dual_axis_bar_line_chart(
+        level_df,
+        x_labels=x_lvl,
+        bar_col="Engagement_Index",
+        bar_name="Engagement Index",
+        bar_color=PALETTE["blue"],
+        line_col="Contextual_Attrition_Pct",
+        line_name="Contextual Attrition (%)",
+        line_color=PALETTE["accent"],
+        title="Engagement & Contextual Attrition by Job Seniority Level",
+        height=380,
+        y2_title="Contextual Attrition (%)",
+        y2_range=[0, y2_lvl_upper],
+    )
 
-    fig_ten = make_subplots(specs=[[{"secondary_y": True}]])
-    if not tenure_df.empty:
-        x_ten = [f"{lbl} (n={int(n)})" for lbl, n in zip(tenure_df["Tenure_Band"], tenure_df["Headcount"], strict=True)]
-        fig_ten.add_trace(
-            go.Bar(
-                x=x_ten,
-                y=tenure_df["Engagement_Index"],
-                name="Engagement Index",
-                marker_color=PALETTE["teal"],
-                text=tenure_df["Engagement_Index"].round(1),
-                textposition="inside",
-                insidetextanchor="start",
-                textfont={"color": "#0E1117", "size": 10},
-            ),
-            secondary_y=False,
-        )
-        fig_ten.add_trace(
-            go.Scatter(
-                x=x_ten,
-                y=tenure_df["Stagnation_Pct"],
-                name="Career Stagnation (%)",
-                mode="lines+markers+text",
-                text=tenure_df["Stagnation_Pct"].round(1).astype(str) + "%",
-                textposition="top center",
-                line={"color": PALETTE["amber"], "width": 3},
-            ),
-            secondary_y=True,
-        )
-    fig_ten = _apply_theme(fig_ten, "Company Tenure: Engagement Index vs. Career Stagnation (%)", height=380)
-    fig_ten.update_yaxes(title_text="Engagement Index (0-100)", range=[0, 100], secondary_y=False)
-    fig_ten.update_yaxes(title_text="Career Stagnation (%)", range=[0, 92], secondary_y=True, showgrid=False)
+    x_ten = (
+        [f"{lbl} (n={int(n)})" for lbl, n in zip(tenure_df["Tenure_Band"], tenure_df["Headcount"], strict=True)]
+        if not tenure_df.empty
+        else []
+    )
+    y2_ten_upper = (
+        _padded_upper_limit([tenure_df["Stagnation_Pct"]], min_upper=92.0)
+        if not tenure_df.empty
+        else 92.0
+    )
+    fig_ten = _build_dual_axis_bar_line_chart(
+        tenure_df,
+        x_labels=x_ten,
+        bar_col="Engagement_Index",
+        bar_name="Engagement Index",
+        bar_color=PALETTE["teal"],
+        line_col="Stagnation_Pct",
+        line_name="Career Stagnation (%)",
+        line_color=PALETTE["amber"],
+        title="Company Tenure: Engagement Index vs. Career Stagnation (%)",
+        height=380,
+        y2_title="Career Stagnation (%)",
+        y2_range=[0, y2_ten_upper],
+    )
     return fig_lvl, fig_ten
 
 
@@ -455,37 +564,30 @@ def chart_stagnation_diagnostics(
     stag_df: pd.DataFrame,
 ) -> tuple[go.Figure, go.Figure, go.Figure]:
     """Return charts for Role Tenure, Promotion Lag stability dip, and Stagnant vs Non-Stagnant comparison."""
-    fig_role_ten = make_subplots(specs=[[{"secondary_y": True}]])
-    if not role_ten_df.empty:
-        x_rt = [f"{lbl} (n={int(n)})" for lbl, n in zip(role_ten_df["Role_Tenure_Band"], role_ten_df["Headcount"], strict=True)]
-        fig_role_ten.add_trace(
-            go.Bar(
-                x=x_rt,
-                y=role_ten_df["Engagement_Index"],
-                name="Engagement Index",
-                marker_color=PALETTE["blue"],
-                text=role_ten_df["Engagement_Index"].round(1),
-                textposition="inside",
-                insidetextanchor="start",
-                textfont={"color": "#0E1117", "size": 10},
-            ),
-            secondary_y=False,
-        )
-        fig_role_ten.add_trace(
-            go.Scatter(
-                x=x_rt,
-                y=role_ten_df["Contextual_Attrition_Pct"],
-                name="Contextual Attrition (%)",
-                mode="lines+markers+text",
-                text=role_ten_df["Contextual_Attrition_Pct"].round(1).astype(str) + "%",
-                textposition="top center",
-                line={"color": PALETTE["red"], "width": 3},
-            ),
-            secondary_y=True,
-        )
-    fig_role_ten = _apply_theme(fig_role_ten, "Years in Current Role: Engagement & Contextual Attrition", height=370)
-    fig_role_ten.update_yaxes(title_text="Engagement Index (0-100)", range=[0, 100], secondary_y=False)
-    fig_role_ten.update_yaxes(title_text="Contextual Attrition (%)", range=[0, 42], secondary_y=True, showgrid=False)
+    x_rt = (
+        [f"{lbl} (n={int(n)})" for lbl, n in zip(role_ten_df["Role_Tenure_Band"], role_ten_df["Headcount"], strict=True)]
+        if not role_ten_df.empty
+        else []
+    )
+    y2_rt_upper = (
+        _padded_upper_limit([role_ten_df["Contextual_Attrition_Pct"]], min_upper=42.0)
+        if not role_ten_df.empty
+        else 42.0
+    )
+    fig_role_ten = _build_dual_axis_bar_line_chart(
+        role_ten_df,
+        x_labels=x_rt,
+        bar_col="Engagement_Index",
+        bar_name="Engagement Index",
+        bar_color=PALETTE["blue"],
+        line_col="Contextual_Attrition_Pct",
+        line_name="Contextual Attrition (%)",
+        line_color=PALETTE["red"],
+        title="Years in Current Role: Engagement & Contextual Attrition",
+        height=370,
+        y2_title="Contextual Attrition (%)",
+        y2_range=[0, y2_rt_upper],
+    )
 
     fig_promo = make_subplots(specs=[[{"secondary_y": True}]])
     if not promo_df.empty:
@@ -530,8 +632,15 @@ def chart_stagnation_diagnostics(
         )
     fig_promo.update_layout(barmode="group")
     fig_promo = _apply_theme(fig_promo, "Promotion Lag: Stability Erosion & Stagnation Surge", height=370)
+    y2_promo_upper = (
+        _padded_upper_limit([promo_df["Stagnation_Pct"]], min_upper=110.0)
+        if not promo_df.empty
+        else 110.0
+    )
     fig_promo.update_yaxes(title_text="Score (0-100)", range=[0, 100], secondary_y=False)
-    fig_promo.update_yaxes(title_text="Stagnation Flag (%)", range=[0, 110], secondary_y=True, showgrid=False)
+    fig_promo.update_yaxes(
+        title_text="Stagnation Flag (%)", range=[0, y2_promo_upper], secondary_y=True, showgrid=False
+    )
 
     fig_stag = go.Figure()
     if not stag_df.empty:
@@ -552,8 +661,21 @@ def chart_stagnation_diagnostics(
                     textposition="outside",
                 )
             )
+    y_stag_upper = (
+        _padded_upper_limit(
+            [
+                stag_df["Engagement_Index"],
+                stag_df["Stability_Score"],
+                stag_df["Below_Threshold_Pct"],
+                stag_df["High_Burnout_Pct"],
+            ],
+            min_upper=75.0,
+        )
+        if not stag_df.empty
+        else 75.0
+    )
     fig_stag.update_layout(barmode="group", yaxis_title="Score / Percentage")
-    fig_stag.update_yaxes(range=[0, 75])
+    fig_stag.update_yaxes(range=[0, y_stag_upper])
     fig_stag = _apply_theme(fig_stag, "Stagnation-Linked Disengagement Profile (Role >=4y & Promo >=3y)", height=360)
     return fig_role_ten, fig_promo, fig_stag
 
@@ -565,37 +687,30 @@ def chart_secondary_context(
     income_df: pd.DataFrame,
 ) -> tuple[go.Figure, go.Figure, go.Figure, go.Figure]:
     """Charts covering Manager Tenure, Training Frequency, Stock Options & Income Quartiles."""
-    fig_mgr = make_subplots(specs=[[{"secondary_y": True}]])
-    if not mgr_df.empty:
-        x_m = [f"{lbl} (n={int(n)})" for lbl, n in zip(mgr_df["Manager_Tenure_Band"], mgr_df["Headcount"], strict=True)]
-        fig_mgr.add_trace(
-            go.Bar(
-                x=x_m,
-                y=mgr_df["Engagement_Index"],
-                name="Engagement Index",
-                marker_color=PALETTE["teal"],
-                text=mgr_df["Engagement_Index"].round(1),
-                textposition="inside",
-                insidetextanchor="start",
-                textfont={"color": "#0E1117", "size": 10},
-            ),
-            secondary_y=False,
-        )
-        fig_mgr.add_trace(
-            go.Scatter(
-                x=x_m,
-                y=mgr_df["Contextual_Attrition_Pct"],
-                name="Contextual Attrition (%)",
-                mode="lines+markers+text",
-                text=mgr_df["Contextual_Attrition_Pct"].round(1).astype(str) + "%",
-                textposition="top center",
-                line={"color": PALETTE["red"], "width": 3},
-            ),
-            secondary_y=True,
-        )
-    fig_mgr = _apply_theme(fig_mgr, "Manager Tenure Stability: New-Manager Transition Spike", height=360)
-    fig_mgr.update_yaxes(title_text="Engagement Index (0-100)", range=[0, 100], secondary_y=False)
-    fig_mgr.update_yaxes(title_text="Contextual Attrition (%)", range=[0, 44], secondary_y=True, showgrid=False)
+    x_m = (
+        [f"{lbl} (n={int(n)})" for lbl, n in zip(mgr_df["Manager_Tenure_Band"], mgr_df["Headcount"], strict=True)]
+        if not mgr_df.empty
+        else []
+    )
+    y2_mgr_upper = (
+        _padded_upper_limit([mgr_df["Contextual_Attrition_Pct"]], min_upper=44.0)
+        if not mgr_df.empty
+        else 44.0
+    )
+    fig_mgr = _build_dual_axis_bar_line_chart(
+        mgr_df,
+        x_labels=x_m,
+        bar_col="Engagement_Index",
+        bar_name="Engagement Index",
+        bar_color=PALETTE["teal"],
+        line_col="Contextual_Attrition_Pct",
+        line_name="Contextual Attrition (%)",
+        line_color=PALETTE["red"],
+        title="Manager Tenure Stability: New-Manager Transition Spike",
+        height=360,
+        y2_title="Contextual Attrition (%)",
+        y2_range=[0, y2_mgr_upper],
+    )
 
     fig_train = go.Figure()
     if not train_df.empty:
@@ -615,8 +730,20 @@ def chart_secondary_context(
                     textposition="outside",
                 )
             )
+    y_train_upper = (
+        _padded_upper_limit(
+            [
+                train_df["Engagement_Index"],
+                train_df["High_Burnout_Pct"],
+                train_df["Contextual_Attrition_Pct"],
+            ],
+            min_upper=75.0,
+        )
+        if not train_df.empty
+        else 75.0
+    )
     fig_train.update_layout(barmode="group", yaxis_title="Score / Percentage")
-    fig_train.update_yaxes(range=[0, 75])
+    fig_train.update_yaxes(range=[0, y_train_upper])
     fig_train = _apply_theme(fig_train, "Training Exposure: Engagement, Burnout & Contextual Attrition", height=360)
 
     fig_stock = go.Figure()
@@ -637,8 +764,20 @@ def chart_secondary_context(
                     textposition="outside",
                 )
             )
+    y_stock_upper = (
+        _padded_upper_limit(
+            [
+                stock_df["Engagement_Index"],
+                stock_df["High_Burnout_Pct"],
+                stock_df["Contextual_Attrition_Pct"],
+            ],
+            min_upper=72.0,
+        )
+        if not stock_df.empty
+        else 72.0
+    )
     fig_stock.update_layout(barmode="group", yaxis_title="Score / Percentage")
-    fig_stock.update_yaxes(range=[0, 72])
+    fig_stock.update_yaxes(range=[0, y_stock_upper])
     fig_stock = _apply_theme(fig_stock, "Equity Context (Stock Option Level): Engagement & Retention", height=360)
 
     fig_inc = make_subplots(specs=[[{"secondary_y": True}]])
@@ -681,9 +820,17 @@ def chart_secondary_context(
             ),
             secondary_y=True,
         )
+    y2_inc_upper = (
+        _padded_upper_limit(
+            [income_df["Stagnation_Pct"], income_df["Contextual_Attrition_Pct"]],
+            min_upper=56.0,
+        )
+        if not income_df.empty
+        else 56.0
+    )
     fig_inc = _apply_theme(fig_inc, "Monthly Income Quartiles: Engagement, Stagnation & Attrition", height=360)
     fig_inc.update_yaxes(title_text="Engagement Index (0-100)", range=[0, 100], secondary_y=False)
-    fig_inc.update_yaxes(title_text="Share (%)", range=[0, 56], secondary_y=True, showgrid=False)
+    fig_inc.update_yaxes(title_text="Share (%)", range=[0, y2_inc_upper], secondary_y=True, showgrid=False)
     return fig_mgr, fig_train, fig_stock, fig_inc
 
 
@@ -730,9 +877,9 @@ def chart_alert_gap_breakdown(flagged_df: pd.DataFrame) -> go.Figure:
         .reset_index(name="Count")
     )
     tier_colors = {
-        "P1 - Critical (Burnout + Low Eng.)": PALETTE["red"],
-        "P2 - High Priority": PALETTE["accent"],
-        "P3 - Preventive Watch": PALETTE["amber"],
+        ALERT_TIER_P1: PALETTE["red"],
+        ALERT_TIER_P2: PALETTE["accent"],
+        ALERT_TIER_P3: PALETTE["amber"],
     }
     fig = px.bar(
         grouped,
@@ -773,7 +920,6 @@ def chart_stayed_vs_left_dimensions(df: pd.DataFrame) -> go.Figure:
             rows.append(
                 {
                     "Dimension": DIMENSION_LABELS[col],
-                    "Cohort": f"{status} (n={len(sub)})",
                     "Mean_Score": float(sub[col].mean()),
                     "Status": status,
                 }
@@ -791,6 +937,7 @@ def chart_stayed_vs_left_dimensions(df: pd.DataFrame) -> go.Figure:
         color_discrete_map={"Stayed": PALETTE["teal"], "Left": PALETTE["red"]},
         labels={"Mean_Score": "Mean Score (1-4 Scale)", "Dimension": ""},
     )
+    y_upper = _padded_upper_limit([plot_df["Mean_Score"]], min_upper=3.6)
     fig.update_traces(textposition="outside")
-    fig.update_yaxes(range=[0, 3.6])
+    fig.update_yaxes(range=[0, y_upper])
     return _apply_theme(fig, "Contextual Validation: Dimension Means (Stayed vs. Left)", height=390)

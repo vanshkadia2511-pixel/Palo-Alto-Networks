@@ -9,6 +9,9 @@ import pandas as pd
 from scipy import stats
 
 from src.config import (
+    ALERT_TIER_P1,
+    ALERT_TIER_P2,
+    ALERT_TIER_P3,
     BURNOUT_RISK_ORDER,
     COMMUTE_BAND_LABELS,
     DEFAULT_ENGAGEMENT_THRESHOLD,
@@ -18,6 +21,7 @@ from src.config import (
     INCOME_QUARTILE_LABELS,
     LOW_WLB_CUTOFF,
     MANAGER_TENURE_LABELS,
+    PERFORMANCE_LABELS,
     PROMOTION_GAP_LABELS,
     ROLE_TENURE_LABELS,
     STOCK_OPTION_LABELS,
@@ -94,6 +98,7 @@ def enrich_diagnostic_metrics(df: pd.DataFrame) -> pd.DataFrame:
     out["Primary_Gap_Dimension"] = _identify_primary_gap_dimension(out)
 
     # KPI 5: Workload Stress Indicator (0-100) combining OverTime (60%) + BusinessTravel (40%)
+    # Unknown/unexpected BusinessTravel labels default to neutral 0.5 weight (audited in report).
     travel_factor = out["BusinessTravel"].map(TRAVEL_WEIGHTS).fillna(0.5)
     out["Travel_Factor"] = travel_factor
     out["Workload_Stress_Indicator"] = (
@@ -172,15 +177,9 @@ def enrich_diagnostic_metrics(df: pd.DataFrame) -> pd.DataFrame:
         categories=["Non-Stagnant", "Stagnant"],
         ordered=True,
     )
-    performance_labels = {
-        1: "1 (Low)",
-        2: "2 (Good)",
-        3: "3 (Exceeds Expectations)",
-        4: "4 (Outstanding)",
-    }
     out["Performance_Label"] = (
         out["PerformanceRating"]
-        .map(performance_labels)
+        .map(PERFORMANCE_LABELS)
         .fillna(out["PerformanceRating"].astype(str))
     )
     out["Attrition_Status"] = np.where(out["Attrition"] == 1, "Left", "Stayed")
@@ -491,6 +490,53 @@ def compute_secondary_statistical_tests(df: pd.DataFrame) -> list[dict[str, Any]
     return results
 
 
+def compute_dimension_statistical_tests(df: pd.DataFrame) -> list[dict[str, Any]]:
+    """Run Mann-Whitney U tests (Stayed vs. Left) on all 1-4 engagement & WLB dimensions.
+
+    Reports the two-sided Mann-Whitney U statistic, rank-biserial correlation
+    (``r = 2*U / (n_stayed * n_left) - 1``, positive when Stayed scores higher),
+    group means, mean delta (``Stayed - Left``), and p-value.
+    """
+    results: list[dict[str, Any]] = []
+    if df.empty:
+        return results
+
+    stayed_df = df.loc[df["Attrition"] == 0]
+    left_df = df.loc[df["Attrition"] == 1]
+    if len(stayed_df) < 5 or len(left_df) < 5:
+        return results
+
+    for col in [*ENGAGEMENT_DIMENSIONS, "WorkLifeBalance"]:
+        stayed_vals = stayed_df[col].dropna()
+        left_vals = left_df[col].dropna()
+        if len(stayed_vals) < 5 or len(left_vals) < 5:
+            continue
+        stat, p_val = stats.mannwhitneyu(stayed_vals, left_vals, alternative="two-sided")
+        u_val = float(stat)
+        rank_biserial_r = (2.0 * u_val) / (len(stayed_vals) * len(left_vals)) - 1.0
+        stayed_mean = float(stayed_vals.mean())
+        left_mean = float(left_vals.mean())
+        results.append(
+            {
+                "Column": col,
+                "Dimension": DIMENSION_LABELS[col],
+                "Comparison": f"{DIMENSION_LABELS[col]}: Stayed vs. Left",
+                "Test": "Mann-Whitney U",
+                "Group_A": f"Stayed (n={len(stayed_vals)}, mean={stayed_mean:.2f})",
+                "Group_B": f"Left (n={len(left_vals)}, mean={left_mean:.2f})",
+                "Stayed_Mean": stayed_mean,
+                "Left_Mean": left_mean,
+                "Mean_Delta": stayed_mean - left_mean,
+                "Statistic": u_val,
+                "Rank_Biserial_r": float(rank_biserial_r),
+                "p_value": float(p_val),
+                "Significant_05": bool(p_val < 0.05),
+            }
+        )
+
+    return results
+
+
 def build_priority_action_table(
     df: pd.DataFrame,
     engagement_threshold: float = DEFAULT_ENGAGEMENT_THRESHOLD,
@@ -575,8 +621,8 @@ def build_flagged_employees_table(
     ]
     flagged["Alert_Tier"] = np.select(
         tier_conditions,
-        ["P1 - Critical (Burnout + Low Eng.)", "P2 - High Priority"],
-        default="P3 - Preventive Watch",
+        [ALERT_TIER_P1, ALERT_TIER_P2],
+        default=ALERT_TIER_P3,
     )
 
     reasons: list[str] = []
@@ -596,9 +642,9 @@ def build_flagged_employees_table(
     flagged["Alert_Triggers"] = reasons
 
     tier_rank = {
-        "P1 - Critical (Burnout + Low Eng.)": 0,
-        "P2 - High Priority": 1,
-        "P3 - Preventive Watch": 2,
+        ALERT_TIER_P1: 0,
+        ALERT_TIER_P2: 1,
+        ALERT_TIER_P3: 2,
     }
     flagged["_rank"] = flagged["Alert_Tier"].map(tier_rank)
     flagged = flagged.sort_values(

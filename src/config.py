@@ -150,6 +150,17 @@ STOCK_OPTION_LABELS: dict[int, str] = {
     2: "2 (Mid)",
     3: "3 (High)",
 }
+PERFORMANCE_LABELS: dict[int, str] = {
+    1: "1 (Low)",
+    2: "2 (Good)",
+    3: "3 (Exceeds Expectations)",
+    4: "4 (Outstanding)",
+}
+
+# Manager Action Panel alert tier labels
+ALERT_TIER_P1 = "P1 - Critical (Burnout + Low Eng.)"
+ALERT_TIER_P2 = "P2 - High Priority"
+ALERT_TIER_P3 = "P3 - Preventive Watch"
 
 # Palette aligned with Palo Alto Networks visual accents & high-contrast telemetry UI
 PALETTE = {

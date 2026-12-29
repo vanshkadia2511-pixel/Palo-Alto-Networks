@@ -91,6 +91,10 @@ def validate_and_normalize_dataframe(
       4. Min-max normalization onto [0, 100] and Z-score standardization for cross-dimension comparability.
     """
     df = raw_df.copy()
+    object_cols = df.select_dtypes(include=["object", "string"]).columns
+    for col in object_cols:
+        df[col] = df[col].astype("string").str.strip()
+
     warnings: list[str] = []
 
     duplicate_rows = int(df.duplicated().sum())
@@ -99,9 +103,47 @@ def validate_and_normalize_dataframe(
     out_of_range_counts: dict[str, int] = {}
     invalid_categorical_counts: dict[str, int] = {}
 
-    # 1. Numeric casting and missing-value audit
+    # 1. Numeric casting, Yes/No Attrition mapping, inf guard, and missing-value audit
     for col in NUMERIC_COLUMNS:
-        df[col] = pd.to_numeric(df[col], errors="coerce")
+        if col == "Attrition":
+            attr_clean = df[col].astype("string").str.strip().str.lower()
+            raw_non_blank = attr_clean.notna() & attr_clean.ne("").fillna(False)
+            yes_mask = attr_clean.eq("yes").fillna(False)
+            no_mask = attr_clean.eq("no").fillna(False)
+            mapped_yn = int((yes_mask | no_mask).sum())
+            if mapped_yn > 0:
+                warnings.append(
+                    f"Attrition: mapped {mapped_yn} 'Yes'/'No' label(s) to binary 1/0."
+                )
+            attr_mapped = attr_clean.replace({"yes": "1", "no": "0"})
+            numeric_series = pd.to_numeric(attr_mapped, errors="coerce").astype("float64")
+            inf_mask = np.isinf(numeric_series.to_numpy(dtype=float, na_value=np.nan))
+            inf_count = int(inf_mask.sum())
+            if inf_count > 0:
+                numeric_series = numeric_series.replace([np.inf, -np.inf], np.nan)
+                warnings.append(f"{col}: replaced {inf_count} infinite value(s) with NaN.")
+            invalid_attr_mask = (
+                raw_non_blank
+                & numeric_series.isna()
+                & ~pd.Series(inf_mask, index=df.index)
+            )
+            invalid_attr_count = int(invalid_attr_mask.sum())
+            if invalid_attr_count > 0:
+                invalid_categorical_counts[col] = invalid_attr_count
+                warnings.append(
+                    f"Attrition: {invalid_attr_count} invalid value(s) detected and treated as missing."
+                )
+            df[col] = numeric_series
+        else:
+            numeric_series = pd.to_numeric(df[col], errors="coerce").astype("float64")
+            inf_count = int(
+                np.isinf(numeric_series.to_numpy(dtype=float, na_value=np.nan)).sum()
+            )
+            if inf_count > 0:
+                numeric_series = numeric_series.replace([np.inf, -np.inf], np.nan)
+                warnings.append(f"{col}: replaced {inf_count} infinite value(s) with NaN.")
+            df[col] = numeric_series
+
         missing_count = int(df[col].isna().sum())
         if missing_count > 0:
             missing_values_by_col[col] = missing_count
@@ -132,11 +174,57 @@ def validate_and_normalize_dataframe(
                 f"{col}: imputed {missing_ordinal} missing value(s) with median ({fill_val})."
             )
 
+        fractional_count = int((df[col] != df[col].round()).sum())
+        if fractional_count > 0:
+            warnings.append(
+                f"{col}: rounded {fractional_count} fractional value(s) to nearest integer."
+            )
         df[col] = df[col].round().astype(int)
+
+    # Clip negative values in non-negative numeric columns BEFORE median imputation
+    # so negative outliers do not skew imputed medians or inflate out_of_range_counts.
+    nonneg_cols = [
+        "Age",
+        "DailyRate",
+        "DistanceFromHome",
+        "HourlyRate",
+        "MonthlyIncome",
+        "MonthlyRate",
+        "NumCompaniesWorked",
+        "PercentSalaryHike",
+        "TotalWorkingYears",
+        "TrainingTimesLastYear",
+        "YearsAtCompany",
+        "YearsInCurrentRole",
+        "YearsSinceLastPromotion",
+        "YearsWithCurrManager",
+    ]
+    for nonneg_col in nonneg_cols:
+        neg_count = int((df[nonneg_col] < 0).sum())
+        if neg_count > 0:
+            df[nonneg_col] = df[nonneg_col].clip(lower=0)
+            out_of_range_counts[nonneg_col] = out_of_range_counts.get(nonneg_col, 0) + neg_count
+            warnings.append(f"{nonneg_col}: clipped {neg_count} negative record(s) to 0.")
 
     # Non-ordinal numeric missing fallback (only triggered if uploaded file has nulls)
     other_numeric = [c for c in NUMERIC_COLUMNS if c not in ORDINAL_RANGES]
     for col in other_numeric:
+        if col == "Attrition":
+            attr_non_null = df[col].dropna()
+            attr_oor = int(((attr_non_null < 0) | (attr_non_null > 1)).sum())
+            if attr_oor > 0:
+                out_of_range_counts[col] = attr_oor
+                warnings.append(
+                    f"Attrition: {attr_oor} value(s) outside [0, 1] clipped to valid bounds."
+                )
+                df[col] = df[col].clip(lower=0, upper=1)
+            attr_non_null = df[col].dropna()
+            attr_frac = int((attr_non_null != attr_non_null.round()).sum())
+            if attr_frac > 0:
+                warnings.append(
+                    f"Attrition: rounded {attr_frac} fractional value(s) to binary integer."
+                )
+
         missing_other = int(df[col].isna().sum())
         if missing_other > 0:
             if col == "Attrition":
@@ -151,7 +239,16 @@ def validate_and_normalize_dataframe(
 
     # 3. Validate critical categorical columns & sanitize grouping text fields
     for col, allowed in ALLOWED_CATEGORICAL_VALUES.items():
-        df[col] = df[col].fillna("Unknown").replace("", "Unknown").astype(str)
+        cleaned = df[col].astype("string").str.strip()
+        blank_mask = cleaned.isna() | cleaned.eq("").fillna(False)
+        missing_cat = int(blank_mask.sum())
+        if missing_cat > 0:
+            missing_values_by_col[col] = missing_cat
+            imputed_values_by_col[col] = missing_cat
+            warnings.append(
+                f"{col}: filled {missing_cat} blank/missing categorical value(s) with 'Unknown'."
+            )
+        df[col] = cleaned.mask(blank_mask, "Unknown").astype(str)
         invalid_mask = ~df[col].isin(allowed)
         invalid_cnt = int(invalid_mask.sum())
         if invalid_cnt > 0:
@@ -163,10 +260,12 @@ def validate_and_normalize_dataframe(
     for col in CATEGORICAL_TEXT_COLUMNS:
         if col in df.columns:
             cleaned = df[col].astype("string").str.strip()
-            blank_mask = cleaned.isna() | (cleaned == "")
-            missing_text = int(blank_mask.fillna(True).sum())
+            blank_mask = cleaned.isna() | cleaned.eq("").fillna(False)
+            missing_text = int(blank_mask.sum())
             if missing_text > 0:
-                df[col] = cleaned.mask(blank_mask.fillna(True), "Unknown").astype(str)
+                missing_values_by_col[col] = missing_text
+                imputed_values_by_col[col] = missing_text
+                df[col] = cleaned.mask(blank_mask, "Unknown").astype(str)
                 warnings.append(
                     f"{col}: filled {missing_text} blank/missing categorical value(s) with 'Unknown'."
                 )
@@ -180,7 +279,39 @@ def validate_and_normalize_dataframe(
         df.insert(0, "Employee_ID", generated_ids)
     else:
         raw_ids = df["Employee_ID"].astype("string").str.strip()
-        df["Employee_ID"] = np.where(raw_ids.isna() | (raw_ids == ""), generated_ids, raw_ids)
+        blank_id_mask = raw_ids.isna() | raw_ids.eq("").fillna(False)
+        blank_id_count = int(blank_id_mask.sum())
+        if blank_id_count > 0:
+            warnings.append(
+                f"Employee_ID: filled {blank_id_count} blank/missing identifier(s) with PAN-* IDs."
+            )
+        resolved_ids = raw_ids.mask(
+            blank_id_mask, pd.Series(generated_ids, index=df.index, dtype="string")
+        ).astype(str)
+        dup_id_count = int(resolved_ids.duplicated(keep="first").sum())
+        if dup_id_count > 0:
+            seen_counts: dict[str, int] = {}
+            used_ids: set[str] = set()
+            deduped_ids: list[str] = []
+            for emp_id in resolved_ids.tolist():
+                if emp_id not in used_ids:
+                    used_ids.add(emp_id)
+                    deduped_ids.append(emp_id)
+                    seen_counts[emp_id] = 1
+                else:
+                    suffix = seen_counts.get(emp_id, 1) + 1
+                    candidate = f"{emp_id}-DUP{suffix}"
+                    while candidate in used_ids:
+                        suffix += 1
+                        candidate = f"{emp_id}-DUP{suffix}"
+                    seen_counts[emp_id] = suffix
+                    used_ids.add(candidate)
+                    deduped_ids.append(candidate)
+            resolved_ids = pd.Series(deduped_ids, index=df.index, dtype="object")
+            warnings.append(
+                f"Employee_ID: detected and deterministically deduplicated {dup_id_count} duplicate ID(s)."
+            )
+        df["Employee_ID"] = resolved_ids.astype(str)
 
     # 5. Min-Max [0, 100] normalization & Z-score standardization for 1-4 scales
     for col in SATISFACTION_AND_WLB_COLUMNS:
@@ -198,12 +329,17 @@ def validate_and_normalize_dataframe(
             "PerformanceRating contains only ratings 3 and 4 (no 1 or 2 ratings present in source records)."
         )
 
-    # Guard against negative tenure or distance anomalies
-    for nonneg_col in ["YearsAtCompany", "YearsInCurrentRole", "YearsSinceLastPromotion", "YearsWithCurrManager", "DistanceFromHome"]:
-        neg_count = int((df[nonneg_col] < 0).sum())
-        if neg_count > 0:
-            df[nonneg_col] = df[nonneg_col].clip(lower=0)
-            warnings.append(f"{nonneg_col}: clipped {neg_count} negative record(s) to 0.")
+    # Cross-column logical tenure sanity warnings (do not drop or alter client rows)
+    for tenure_col in (
+        "YearsInCurrentRole",
+        "YearsSinceLastPromotion",
+        "YearsWithCurrManager",
+    ):
+        inconsistent_count = int((df[tenure_col] > df["YearsAtCompany"]).sum())
+        if inconsistent_count > 0:
+            warnings.append(
+                f"{tenure_col}: {inconsistent_count} record(s) exceed YearsAtCompany (kept as-is for review)."
+            )
 
     # Enforce float types on normalized columns cleanly
     norm_cols = [c for c in df.columns if c.endswith("_Norm") or c.endswith("_Z")]

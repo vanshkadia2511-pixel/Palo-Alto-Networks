@@ -21,6 +21,10 @@ import requests
 import websockets
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.config import DEFAULT_DATASET_PATH  # noqa: E402
+
 SCREENSHOTS_DIR = PROJECT_ROOT / "assets" / "screenshots"
 CHROME_CANDIDATES = [
     Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
@@ -93,6 +97,10 @@ def _find_browser() -> Path:
     for path in CHROME_CANDIDATES:
         if path.exists():
             return path
+    for binary in ("google-chrome", "chromium", "chromium-browser", "chrome", "msedge"):
+        found = shutil.which(binary)
+        if found:
+            return Path(found)
     raise FileNotFoundError("No Chromium/Edge executable found for live browser verification.")
 
 
@@ -396,7 +404,7 @@ async def run_browser_audit(app_url: str, debug_port: int, download_dir: Path, t
             )
 
             # Live CSV Upload Verification: (A) Edge-case valid schema CSV with missing/invalid/0 values
-            sample_df = pd.read_csv(PROJECT_ROOT / "Palo Alto Networks.csv", encoding="utf-8-sig").head(10).copy()
+            sample_df = pd.read_csv(DEFAULT_DATASET_PATH, encoding="utf-8-sig").head(10).copy()
             sample_df.loc[0, "JobSatisfaction"] = None
             sample_df.loc[1, "Department"] = ""
             sample_df.loc[2, "OverTime"] = "Maybe"
@@ -514,11 +522,25 @@ def main() -> None:
         if not summary["tab3_expander_verified"]:
             failures.append("Tab 3 demographic/education/performance expander did not verify cleanly.")
         dl = summary["tab4_csv_download"]
-        if not dl.get("file_saved") or not dl.get("all_deidentified") or dl.get("row_count", 0) < 1:
+        if not dl.get("file_saved") or not dl.get("all_deidentified") or dl.get("row_count") != 552:
             failures.append(f"Tab 4 CSV download verification failed: {dl}")
         if summary["after_reset_metrics"][:5] != summary["initial_dom"]["metricValues"][:5]:
             failures.append(
                 f"Reset metrics mismatch: {summary['after_reset_metrics'][:5]} != {summary['initial_dom']['metricValues'][:5]}"
+            )
+        edge_upload = summary["upload_edge_case_csv"]
+        if not edge_upload["alerts"]:
+            failures.append("Edge-case CSV upload did not surface any audit alerts.")
+        if edge_upload["restored_1470"] != summary["initial_dom"]["metricValues"][:5]:
+            failures.append(
+                f"Edge-case CSV clear did not restore 1,470 baseline metrics: {edge_upload['restored_1470']}"
+            )
+        bad_upload = summary["upload_invalid_schema_csv"]
+        if not any("Unable to load dataset" in a for a in bad_upload["alerts"]):
+            failures.append(f"Invalid-schema CSV did not show error banner: {bad_upload['alerts']}")
+        if bad_upload["restored_1470"] != summary["initial_dom"]["metricValues"][:5]:
+            failures.append(
+                f"Invalid-schema CSV clear did not restore 1,470 baseline metrics: {bad_upload['restored_1470']}"
             )
         if failures:
             raise SystemExit("Live browser audit failed:\n- " + "\n- ".join(failures))

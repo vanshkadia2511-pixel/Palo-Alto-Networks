@@ -5,10 +5,14 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from src.config import ALERT_TIER_P1, ENGAGEMENT_DIMENSIONS, PERFORMANCE_LABELS
+from src.dashboard_sections import _sanitize_csv_for_export
 from src.data_loader import load_and_prepare_dataset
 from src.metrics import (
     build_flagged_employees_table,
     build_priority_action_table,
+    compute_dimension_statistical_tests,
+    compute_dimension_summary,
     compute_kpis,
     compute_overtime_wlb_matrix,
     compute_secondary_statistical_tests,
@@ -65,9 +69,12 @@ def test_empty_dataframe_guards(full_df: pd.DataFrame) -> None:
     kpis = compute_kpis(empty)
     assert kpis["headcount"] == 0
     assert kpis["engagement_index"] == 0.0
+    assert compute_dimension_summary(empty).empty
     assert compute_segment_summary(empty, "Department").empty
     assert compute_overtime_wlb_matrix(empty).empty
     assert compute_statistical_tests(empty) == []
+    assert compute_secondary_statistical_tests(empty) == []
+    assert compute_dimension_statistical_tests(empty) == []
     assert build_priority_action_table(empty).empty
     assert build_flagged_employees_table(empty).empty
 
@@ -82,7 +89,8 @@ def test_statistical_tests_and_action_tables(full_df: pd.DataFrame) -> None:
 
     flagged = build_flagged_employees_table(full_df, engagement_threshold=45.0)
     assert not flagged.empty
-    assert "P1 - Critical (Burnout + Low Eng.)" in flagged["Alert_Tier"].values
+    assert ALERT_TIER_P1 == "P1 - Critical (Burnout + Low Eng.)"
+    assert ALERT_TIER_P1 in flagged["Alert_Tier"].values
 
 
 def test_secondary_dimensions_and_boundary_edges(full_df: pd.DataFrame) -> None:
@@ -122,12 +130,53 @@ def test_secondary_dimensions_and_boundary_edges(full_df: pd.DataFrame) -> None:
 
 
 def test_performance_label_maps_all_valid_ratings(full_df: pd.DataFrame) -> None:
+    assert PERFORMANCE_LABELS == {
+        1: "1 (Low)",
+        2: "2 (Good)",
+        3: "3 (Exceeds Expectations)",
+        4: "4 (Outstanding)",
+    }
     sample = full_df.head(4).copy()
     sample["PerformanceRating"] = [1, 2, 3, 4]
     recomputed = enrich_diagnostic_metrics(sample)
     assert recomputed["Performance_Label"].tolist() == [
-        "1 (Low)",
-        "2 (Good)",
-        "3 (Exceeds Expectations)",
-        "4 (Outstanding)",
+        PERFORMANCE_LABELS[rating] for rating in (1, 2, 3, 4)
     ]
+
+
+def test_dimension_statistical_tests_on_full_dataset(full_df: pd.DataFrame) -> None:
+    dim_tests = compute_dimension_statistical_tests(full_df)
+    assert len(dim_tests) == 5
+    expected_cols = [*ENGAGEMENT_DIMENSIONS, "WorkLifeBalance"]
+    assert [row["Column"] for row in dim_tests] == expected_cols
+    for row in dim_tests:
+        assert 0.0 <= row["p_value"] <= 1.0
+        assert -1.0 <= row["Rank_Biserial_r"] <= 1.0
+        assert pytest.approx(row["Mean_Delta"], abs=1e-9) == row["Stayed_Mean"] - row["Left_Mean"]
+
+
+def test_sanitize_csv_for_export_escapes_formulas() -> None:
+    df = pd.DataFrame(
+        {
+            "text": ["=cmd|' /C calc'!A0", "+1+1", "-1+1", "@SUM(1,2)", "\t=1", "\r=1", "Safe"],
+            "cat": pd.Categorical(["=bad", "ok", "ok", "ok", "ok", "ok", "ok"]),
+            "int_col": [-1, -2, 0, 1, 2, 3, 4],
+            "float_col": [-1.5, 0.0, 2.5, 3.5, 4.5, 5.5, 6.5],
+        }
+    )
+    sanitized = _sanitize_csv_for_export(df)
+    assert sanitized["text"].tolist() == [
+        "'=cmd|' /C calc'!A0",
+        "'+1+1",
+        "'-1+1",
+        "'@SUM(1,2)",
+        "'\t=1",
+        "'\r=1",
+        "Safe",
+    ]
+    assert sanitized["cat"].iloc[0] == "'=bad"
+    assert sanitized["cat"].iloc[1] == "ok"
+    assert pd.api.types.is_numeric_dtype(sanitized["int_col"])
+    assert pd.api.types.is_numeric_dtype(sanitized["float_col"])
+    assert sanitized["int_col"].tolist() == [-1, -2, 0, 1, 2, 3, 4]
+    assert sanitized["float_col"].tolist() == [-1.5, 0.0, 2.5, 3.5, 4.5, 5.5, 6.5]

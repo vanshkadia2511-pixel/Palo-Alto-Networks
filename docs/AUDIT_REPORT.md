@@ -8,9 +8,9 @@
 
 ## 1. Overall Project Health
 
-The project is **architecturally clean, mathematically deterministic, lint-verified, and test-validated** across core ingestion, normalization, KPI computation, all 22 Plotly charts, statistical hypothesis testing, secondary workforce context dimensions, and interactive dashboard filtering. During build and boost/recheck cycles, Streamlit `use_container_width` deprecations (`width="stretch"`), Plotly title/legend overlaps caught in live Chrome screenshots, `DistanceFromHome == 0` / constant-income `qcut` boundary risks, external citation inaccuracies (`ISC2`/`Gartner`), and missing Module 2/3/4 visuals were systematically resolved.
+The project is **architecturally clean and mathematically deterministic** (pre-Phase-2 baseline lint-verified and test-validated; post-edit `ruff`, `pytest`, and browser reruns are `NOT VERIFIED`) across core ingestion, normalization, KPI computation, all 22 Plotly charts, statistical hypothesis testing, secondary workforce context dimensions, and interactive dashboard filtering. During build and boost/recheck cycles, Streamlit `use_container_width` deprecations (`width="stretch"`), Plotly title/legend overlaps caught in live Chrome screenshots, `DistanceFromHome == 0` / constant-income `qcut` boundary risks, external citation inaccuracies (`ISC2`/`Gartner`), and missing Module 2/3/4 visuals were systematically resolved.
 
-**Current Readiness Status:** Ready for local execution, stakeholder review, and portfolio/submission delivery (`16 / 16` automated tests passing, `ruff` clean, zero Streamlit deprecation notices). Live headless Chrome CDP verification (`scripts/verify_live_browser.py`) directly verified the initial render, all 5 diagnostic tabs (`9+18+30+6+3` Plotly SVGs across all 22 charts), Tab 3 demographic/education/performance expander tables, Tab 4 `Download Action Roster (CSV)` download (`552` rows, all `PAN-*` de-identified IDs), live `OverTime = Yes` filtering, `Reset Filters`, sidebar `st.file_uploader` edge-case (`10`-row CSV with missing/blank/invalid/zero values) & invalid-schema CSV upload/clear recovery flows, zero console/JS/HTTP errors, and all 6 captured screenshots (`assets/screenshots/01`–`06`), with zero KPI label truncation or dual-axis label collisions. Only remote GitHub repository setup and public Streamlit Community Cloud URL remain `[NEEDS INPUT]`.
+**Current Readiness Status:** Ready for local execution, stakeholder review, and portfolio/submission delivery after Step 2 P0+P1+P2 fixes (`26` test functions in source: `11` loader, `9` metrics/export, `2` charts, `4` smoke; earlier verified baseline `16 / 16` passing and `ruff` clean before Phase 2 / Step 2 expansions and refactors — post-edit `pytest`, `ruff`, artifact regeneration, and browser reruns are `NOT VERIFIED` / pending). Live headless Chrome CDP verification (`scripts/verify_live_browser.py`) previously verified the initial render, all 5 diagnostic tabs (`9+18+30+6+3` Plotly SVGs across all 22 charts), Tab 3 demographic/education/performance expander tables, Tab 4 `Download Action Roster (CSV)` download (`552` rows, all `PAN-*` de-identified IDs), live `OverTime = Yes` filtering, `Reset Filters`, sidebar `st.file_uploader` edge-case & invalid-schema CSV upload/clear recovery flows, zero console/JS/HTTP errors, and all 6 captured screenshots (`assets/screenshots/01`–`06`), with zero KPI label truncation or dual-axis label collisions (post-edit browser rerun `NOT VERIFIED`). Local Git is initialized with `origin = https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git` (`main == origin/main` at `f345498` prior to Phase 2 edits; live remote HTTP reachability not checked); `.git/config` `user.email` placeholder and public Streamlit Community Cloud URL remain `[NEEDS INPUT]`.
 
 ---
 
@@ -35,14 +35,14 @@ The project is **architecturally clean, mathematically deterministic, lint-verif
 1. **Clean Separation of Concerns:** Configuration (`src/config.py`), ingestion/normalization (`src/data_loader.py`), pure analytics (`src/metrics.py`), 22 Plotly builders (`src/charts.py`), and Streamlit UI (`src/dashboard_sections.py`) are cleanly decoupled.
 2. **Mathematical Consistency:** `Burnout_Risk_Score` (`0–100`) aligns monotonically with `Low / Medium / High` tiers (`Low: 0–16.7`, `Medium: 33.3–66.7`, `High: 83.3–100.0`), and `Satisfaction_Stability_Score` uses the exact theoretical maximum 4-item population standard deviation (`1.5`) on `[1, 4]`.
 3. **Edge-Case & Empty-State Safety:** Empty filter selections, `DistanceFromHome == 0`, constant `MonthlyIncome` subsets (`qcut` fallback), missing ordinal/text values, out-of-bounds survey integers, missing CSV columns, and sub-threshold statistical sample sizes (`n < 5`) are guarded explicitly.
-4. **Automated Verification & Reproducible Artifacts:** All reported document statistics derive directly from `scripts/generate_analysis_artifacts.py` (`assets/verified_metrics_summary.json` + 6 static PNGs in `assets/charts/`), verified by `pytest` (`16 passed`) and full live headless Chrome CDP inspection.
+4. **Automated Verification & Reproducible Artifacts:** All reported document statistics derive directly from `scripts/generate_analysis_artifacts.py` (`assets/verified_metrics_summary.json` + 6 static PNGs in `assets/charts/`), backed by `26` test functions in source (earlier verified baseline `16 passed`; post-edit `pytest`, `ruff`, and artifact script reruns `NOT VERIFIED`) and prior live headless Chrome CDP inspection.
 
 ---
 
 ## 4. Critical Problems
 
 - **Confirmed P0 Bugs Remaining:** `0` confirmed in code, analytics, or live UI layout/interaction flows.
-- **Remaining External / Deployment Items (`MISSING` / `[NEEDS INPUT]`):** Local folder is not yet initialized as a Git repository (`git status` fails), and public GitHub remote / Streamlit Community Cloud hosting URLs await user direction (`[NEEDS INPUT]`; `gh` CLI is authenticated under `vanshkadia2511-pixel`, with no repository published yet for this project).
+- **Remaining External / Deployment Items (`MISSING` / `[NEEDS INPUT]`):** Local Git is initialized with `origin = https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git` (`main == origin/main` at `f345498` prior to Phase 2 edits; live remote HTTP reachability not checked). `.git/config` still contains a placeholder `user.email` (`[NEEDS INPUT]`), and the public Streamlit Community Cloud hosting URL awaits user direction (`[NEEDS INPUT]`).
 
 ---
 
@@ -50,13 +50,13 @@ The project is **architecturally clean, mathematically deterministic, lint-verif
 
 1. **Data Provenance Constraint:** `Palo Alto Networks.csv` mirrors a standard 1,470-record HR benchmark schema (`Laboratory Technician`, `Healthcare Representative`) with `PerformanceRating` restricted to `{3, 4}`. Disclosed transparently in all reports.
 2. **Cross-Sectional Limitation:** Without longitudinal `Wave_Date` or `Employee_UUID` keys, individual engagement trajectories over time cannot yet be tracked.
-3. **Public Deployment & Git Remote:** Local repository has no remote GitHub URL or Streamlit Community Cloud deployment configured (`[NEEDS INPUT]`).
+3. **Public Deployment & Git Identity:** Local Git remote `origin` is configured to `https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git` (`main == origin/main` at `f345498` prior to Phase 2 edits; live remote HTTP reachability not checked). `.git/config` `user.email` placeholder and Streamlit Community Cloud deployment URL remain `[NEEDS INPUT]`.
 
 ---
 
 ## 6. Code Quality Report
 
-- **Linter Status (`ruff check src app.py tests scripts`):** `All checks passed!` (`0` errors).
+- **Linter Status (`ruff check src app.py tests scripts`):** Prior pre-edit baseline reported `All checks passed!` (`0` errors); post-edit rerun is `NOT VERIFIED` / pending.
 - **Fixes Applied During `/boost` Recheck (Mode F):**
   - Replaced all `use_container_width=True` calls across `app.py` and `src/dashboard_sections.py` with `width="stretch"` (and bumped `requirements.txt` to `streamlit>=1.50.0`), eliminating all 19 Streamlit deprecation warnings.
   - Fixed Plotly title-vs-legend overlap discovered in live Chrome screenshot `01_engagement_overview.png` (`_BASE_LAYOUT` `t=92`, left-aligned title & legend with empty legend title).
@@ -66,19 +66,27 @@ The project is **architecturally clean, mathematically deterministic, lint-verif
   - Corrected external citation paraphrase inaccuracies in `docs/RESEARCH_PAPER.md`, `docs/PRESENTATION_AND_VIDEO_GUIDE.md`, and `docs/AUDIT_REPORT.md` after direct verification of live primary sources (WHO `200 OK`, CDC/NIOSH `200 OK` in Chrome, Gallup 2026 `200 OK`, ISC2 Dec 2026 `200 OK`, Gartner Peer Community PDF `200 OK` visual inspection correcting `62%` -> `56%` team burnout / `50%` quitting / `73% vs. 21%` observation vs. self-disclosure, SHRM ROI calculator `200 OK` in Chrome despite `requests` TLS failure, and HHS URL confirmed via indexed HHS/NIH search while EdgeSuite WAF returns `Access Denied` to automated requests).
   - Updated `tests/test_app_smoke.py` to test constant-tenure, unseen-department, file-clear, and invalid-schema CSV flows directly via Streamlit `AppTest.file_uploader`, and updated `scripts/verify_live_browser.py` `_clear_sidebar_upload` to target Streamlit 1.69's `[data-testid="stFileChipDeleteBtn"] button` selector.
 
+- **Step 2 Mode B Fixes Applied (`P0 + P1 + P2`, runtime verification `NOT VERIFIED`):**
+  - **P0 — `src/data_loader.py`:** Added case-insensitive `"Yes"`/`"No"` `Attrition` mapping with invalid/out-of-range/fractional warnings; `inf`/`-inf` -> `NaN` guards across all numeric columns; explicit fractional ordinal rounding warnings; categorical blank tracking in `missing_values_by_col` & `imputed_values_by_col`; negative clipping + `out_of_range_counts` warnings for `TrainingTimesLastYear` and all non-negative numeric columns; cross-column logical tenure warnings (`YearsInCurrentRole`, `YearsSinceLastPromotion`, `YearsWithCurrManager > YearsAtCompany`); `duplicate_rows` computed after string whitespace stripping; deterministic deduplication & blank-ID fallback for uploaded `Employee_ID`.
+  - **P0 — `src/dashboard_sections.py` (`CWE-1236`):** Added `_sanitize_csv_for_export` prefixing string/object/categorical cells starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with `'` before Action Roster CSV export while keeping numeric columns untouched.
+  - **P0 — `app.py`, `.streamlit/config.toml`, `.gitignore`:** Sanitized non-`ValueError` exceptions in `st.error(...)` (no raw filesystem paths leaked); bounded `@st.cache_data(show_spinner=False, max_entries=4, ttl=3600)`; used `uploaded.file_id` with SHA-256 fallback; added `maxUploadSize = 10` under `[server]`; ignored exported `palo_alto_burnout_engagement_alerts*.csv`.
+  - **P1 — `src/metrics.py`, `scripts/generate_analysis_artifacts.py`, `src/charts.py`, docs:** Added `compute_dimension_statistical_tests` (Mann-Whitney U + rank-biserial effect size for all 5 `1–4` scales); wired `dimension_statistical_tests`, `overtime_dimension_means`, and `manager_tenure_dimension_means` into JSON export; added data-driven `_padded_upper_limit` y-axis ceilings, empty-cell `"n=0"`/`None` handling in `chart_overtime_wlb_heatmap`, and `symbol="Burnout_Risk_Level"` in `chart_stability_vs_engagement`; reconciled `EXECUTIVE_SUMMARY_GOVERNMENT_STAKEHOLDERS.md`, `RESEARCH_PAPER.md`, `AUDIT_REPORT.md`, and `PRESENTATION_AND_VIDEO_GUIDE.md`.
+  - **P2 — Tests & Packaging:** Expanded `tests/test_data_loader.py` (`5 → 10`), `tests/test_metrics.py` (`7 → 9`, including `_sanitize_csv_for_export` and `compute_dimension_statistical_tests`), strengthened `tests/test_app_smoke.py` `Sales` filter assertions (`446` + cascading roles), added explicit `failures` checks to `scripts/verify_live_browser.py` (`row_count == 552`, `edge_state["alerts"]`, `bad_state` error banner, `restored_1470`), separated `requirements.txt` (runtime) and `requirements-dev.txt` (dev + `pip-audit`), and added `[project.dependencies]` / `[project.optional-dependencies]` to `pyproject.toml`.
+
 ---
 
 ## 7. Testing and Validation Report
 
 | Check | Command | Scope | Result | Notes |
 |---|---|---|---|---|
-| Static Lint | `.\.venv\Scripts\ruff.exe check src app.py tests scripts` | All Python modules, scripts & tests | **PASS** (`All checks passed!`) | Re-run after final edits |
-| Unit Tests (Loader) | `.\.venv\Scripts\python.exe -m pytest tests/test_data_loader.py -v` | Schema check, imputation, blank categoricals, negative bounds | **4 / 4 PASS** | Verified against `Palo Alto Networks.csv` |
-| Unit Tests (KPIs & Context) | `.\.venv\Scripts\python.exe -m pytest tests/test_metrics.py -v` | All 5 KPIs, burnout tiers, stability extremes, empty df, `0` distance, constant income, SciPy tests | **6 / 6 PASS** | Verified exact figures |
-| Unit Tests (Charts) | `.\.venv\Scripts\python.exe -m pytest tests/test_charts.py -v` | All 22 Plotly chart builders + empty DataFrame guards | **2 / 2 PASS** | Added in `/boost` pass |
-| Integration Smoke Tests | `.\.venv\Scripts\python.exe -m pytest tests/test_app_smoke.py -v` | Full `app.py` render, 5 KPIs, filters, Reset, `AppTest.file_uploader` constant-tenure/custom-dept/bad-schema flows | **4 / 4 PASS** | Executed via `AppTest` |
-| Full Suite Combined | `.\.venv\Scripts\python.exe -m pytest -v` | Total test suite | **16 / 16 PASS** | Re-run after final edits |
-| Live Browser CDP Audit | `.\.venv\Scripts\python.exe scripts\verify_live_browser.py` | Live `1440×960` headless Chrome render, all 5 tabs, 22 plots, Tab 3 expander, Tab 4 CSV download, OverTime filter, Reset, edge-case & invalid-schema CSV uploads, console/HTTP logs | **PASS** | Verified all 5 tabs (`9+18+30+6+3` SVGs), Tab 3 expander, Tab 4 CSV download (`552` rows, all `PAN-*`), OverTime filter + Reset, upload/clear recovery (`10` -> `1,470`, bad schema error -> `1,470`), `0` console/JS/HTTP errors, `0` deprecations, and inspected all 6 screenshots (`01`–`06`) |
+| Static Lint | `.\.venv\Scripts\ruff.exe check src app.py tests scripts` | All Python modules, scripts & tests | **NOT VERIFIED** *(post-edit)* | Pre-edit baseline: `All checks passed!` |
+| Unit Tests (Loader) | `.\.venv\Scripts\python.exe -m pytest tests/test_data_loader.py -v` | Schema check, `Attrition` Yes/No, `inf`/negative/training bounds, negative-clip-before-median order, fractional rounding, cross-col tenure, blank categoricals, dup IDs, malformed CSV | **NOT VERIFIED** *(post-edit)* | `11` test functions in source (earlier verified baseline: `4 / 4 PASS` prior to Phase 2 & Step 2 expansions) |
+| Unit Tests (KPIs & Export) | `.\.venv\Scripts\python.exe -m pytest tests/test_metrics.py -v` | All 5 KPIs, burnout tiers, stability extremes, empty df guards, `0` distance, constant income, SciPy & dimension tests, `_sanitize_csv_for_export`, performance labels | **NOT VERIFIED** *(post-edit)* | `9` test functions in source (earlier verified baseline: `6 / 6 PASS` prior to Phase 2 & Step 2 expansions) |
+| Unit Tests (Charts) | `.\.venv\Scripts\python.exe -m pytest tests/test_charts.py -v` | All 22 Plotly chart builders + empty DataFrame guards | **NOT VERIFIED** *(post-edit)* | `2` test functions in source (pre-edit baseline: `2 / 2 PASS`) |
+| Integration Smoke Tests | `.\.venv\Scripts\python.exe -m pytest tests/test_app_smoke.py -v` | Full `app.py` render, 5 KPIs, filters (`Sales=446` + cascading roles), Reset, `AppTest.file_uploader` flows | **NOT VERIFIED** *(post-edit)* | `4` test functions in source (pre-edit baseline: `4 / 4 PASS`) |
+| Full Suite Combined | `.\.venv\Scripts\python.exe -m pytest -v` | Total test suite | **NOT VERIFIED** *(post-edit)* | `26` test functions in source (earlier verified baseline: `16 / 16 PASS`) |
+| Live Browser CDP Audit | `.\.venv\Scripts\python.exe scripts\verify_live_browser.py` | Live `1440×960` headless Chrome render, all 5 tabs, 22 plots, Tab 3 expander, Tab 4 CSV download (`row_count == 552`), OverTime filter, Reset, edge-case & invalid-schema CSV uploads, `restored_1470`, console/HTTP logs | **NOT VERIFIED** *(post-edit)* | Pre-edit baseline: **PASS** (`9+18+30+6+3` SVGs, `552`-row CSV download, `0` console/JS/HTTP errors, `0` deprecations, screenshots `01`–`06`) |
+| Dependency CVE Audit | `.\.venv\Scripts\python.exe -m pip_audit -r requirements.txt` | Runtime packages CVE scan | **NOT VERIFIED** | Added `pip-audit>=2.7.0` to `requirements-dev.txt` |
 
 ---
 
@@ -87,16 +95,17 @@ The project is **architecturally clean, mathematically deterministic, lint-verif
 | Risk | Severity | Probability | Business Impact | Mitigation Implemented / Recommended |
 |---|---|---|---|---|
 | Misuse of burnout/engagement flags for punitive HR action | **HIGH** | Medium | Employee distrust, survey gaming, legal/ethical exposure | Explicit non-predictive framing, `Attrition` isolated to Step 6 context, Manager Action Panel framed for supportive workload rebalancing |
-| Uploaded malformed or unexpected CSV schema | **MEDIUM** | Medium | Dashboard crash or misleading calculations | `load_raw_dataframe` validates all 31 required columns; `app.py` surfaces `report.is_valid` / imputation banners and handles empty filtered cohorts gracefully |
-| PII exposure in exported manager rosters | **MEDIUM** | Low | Privacy violation in shared action lists | Source data contains zero PII; deterministic synthetic `Employee_ID` (`PAN-0001`..`PAN-1470`) generated on load |
+| Uploaded malformed or unexpected CSV schema | **MEDIUM** | Medium | Dashboard crash or misleading calculations | `load_raw_dataframe` validates all 31 required columns; `data_loader.py` guards `Attrition` Yes/No, `inf`, negatives, fractional ordinals, cross-col tenure & duplicate IDs; `app.py` enforces `maxUploadSize = 10`, sanitizes non-`ValueError` exceptions, and bounds `@st.cache_data(max_entries=4, ttl=3600)` |
+| CSV Formula Injection (`CWE-1236`) in Action Roster export | **HIGH** | Low | Spreadsheet macro/formula execution when opening downloaded CSV | `_sanitize_csv_for_export` in `src/dashboard_sections.py` prefixes leading `=`, `+`, `-`, `@`, `\t`, `\r` string cells with `'` while preserving numeric columns (unit test added; runtime `NOT VERIFIED`) |
+| Quasi-identifier re-identification in row-level CSV export | **MEDIUM** | Low | Privacy exposure in shared action lists | Source data contains zero PII; synthetic `Employee_ID` (`PAN-0001`..`PAN-1470`) used; row-level export includes `Department`/`JobRole`/`JobLevel`/tenure quasi-identifiers — restrict access via RBAC & governance in production |
 | Misinterpretation of benchmark role taxonomy as live Palo Alto telemetry | **MEDIUM** | High | Flawed executive resource allocation | Documented prominently in `README.md`, `RESEARCH_PAPER.md`, and `EXECUTIVE_SUMMARY_GOVERNMENT_STAKEHOLDERS.md` |
-| Dependency CVEs over time | **LOW** | Low | Vulnerable Streamlit/Tornado/Pillow sub-packages | Pin/audit dependencies in `requirements.txt` and run `pip-audit` periodically in CI |
+| Dependency CVEs over time | **LOW** | Low | Vulnerable Streamlit/Tornado/Pillow sub-packages | Runtime deps separated into `requirements.txt`; dev tools + `pip-audit>=2.7.0` in `requirements-dev.txt` and `pyproject.toml` |
 
 ---
 
 ## 9. Performance and Architecture Report
 
-- **Caching:** `app.py` wraps dataset ingestion, validation, normalization, and metric enrichment inside `@st.cache_data(show_spinner=False)`.
+- **Caching:** `app.py` wraps dataset ingestion, validation, normalization, and metric enrichment inside `@st.cache_data(show_spinner=False, max_entries=4, ttl=3600)` and tracks uploads via `uploaded.file_id` (falling back to SHA-256 when unavailable).
 - **Vectorization:** `src/metrics.py` uses vectorized NumPy/Pandas arithmetic across 1,470 rows with safe edge-case fallbacks (`qcut` -> percentile rank cut).
 - **No Unnecessary Infrastructure:** Avoids external SQL databases or heavy ML serving frameworks since the workload is an exploratory/diagnostic HR analytics dataset (`209 KB`).
 
@@ -116,7 +125,7 @@ The project is **architecturally clean, mathematically deterministic, lint-verif
 | Improvement | Category | Business Benefit | Technical Requirement | Complexity / Cost | Priority |
 |---|---|---|---|---|---|
 | Calibrate role taxonomy & survey waves to internal HRIS | Recommended | Replaces benchmark roles with real security org structure | Quarterly longitudinal CSV export with anonymized employee hash | Medium / Free | **P1** |
-| Initialize Git repo & publish to GitHub / Streamlit Cloud | Release | Enables version control and live stakeholder URL sharing | `git init`, push to GitHub, connect Streamlit Community Cloud (`[NEEDS INPUT]`) | Trivial / Free | **P1** |
+| Configure `git user.email`, push Phase 2 edits & deploy Streamlit Cloud | Release | Enables clean commit attribution and live stakeholder URL sharing | Set `user.email` (`[NEEDS INPUT]`), push `main` to `origin` (`https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git`), connect Streamlit Community Cloud (`[NEEDS INPUT]`) | Trivial / Free | **P1** |
 | Add `pip-audit` & GitHub Actions CI workflow | Recommended | Automated lint, test, and CVE gate on every PR | `.github/workflows/ci.yml` | Low / Free | **P2** |
 | Optional multi-wave longitudinal trend tab | Optional | Track whether HR interventions lower Burnout Risk quarter-over-quarter | Timestamped survey column (`Survey_Quarter`) | Medium / Free | **P2** |
 | Department-level aggregate authentication / RBAC | Future Dev | Restricts row-level action rosters to authorized HRBPs | SSO / Streamlit OAuth or cloud deployment auth | Medium-High | **P3** |
@@ -126,7 +135,7 @@ The project is **architecturally clean, mathematically deterministic, lint-verif
 ## 13. Implementation Roadmap
 
 - **P0 (Complete):** Core data validation, 5 KPIs, all 4 core Streamlit modules + charts/triage + filters, secondary context dimensions, zero deprecation warnings, unit/chart/`AppTest` checks, lint pass, live 5-tab Chromium verification + screenshots, research & government docs.
-- **P1 (Immediate User Finish):** Push repository to GitHub, deploy to Streamlit Community Cloud (if public URL required), and record Part A demo + Part B feedback videos.
+- **P1 (Immediate User Finish):** Configure `.git/config` `user.email` (`[NEEDS INPUT]`), recreate `.venv` after folder rename if broken, re-run `ruff`/`pytest`/verification scripts, push Phase 2 edits to `origin/main`, deploy to Streamlit Community Cloud (if public URL required), and record Part A demo + Part B feedback videos.
 - **P2 (Next Iteration):** Add GitHub Actions CI (`pytest` + `ruff`) and ingest multi-quarter survey exports when longitudinal data becomes available.
 
 ---
@@ -136,13 +145,13 @@ The project is **architecturally clean, mathematically deterministic, lint-verif
 | Dimension | Score (`/ 10`) | Evidence Basis |
 |---|---:|---|
 | Requirement Compliance | `9.5 / 10` | All methodology steps (1–6), 5 KPIs, 4 dashboard modules + charts/triage, secondary dimensions, filters, and 3 written deliverables implemented |
-| Functional Correctness | `9.5 / 10` | `16 / 16` automated unit, chart & `AppTest` assertions passing against `Palo Alto Networks.csv` |
-| Code Quality | `9.5 / 10` | Modular `src/` layout, typed interfaces, docstrings, `ruff check` zero errors, zero Streamlit deprecation warnings |
-| Testing | `10.0 / 10` | `16 / 16` unit/chart/`AppTest` tests + full live Chrome CDP pass verifying all 5 tabs (`01`–`06` screenshots inspected), Tab 3 expander, Tab 4 CSV download, `st.file_uploader` edge-case/invalid-schema flows, OverTime toggle, Reset, and `0` console/HTTP errors |
-| Security & Privacy | `9.0 / 10` | Zero PII stored, deterministic anonymized IDs, graceful CSV validation, non-punitive design |
-| Performance | `9.0 / 10` | `@st.cache_data` + vectorized metrics; fast sub-second slice updates on `1,470` records |
+| Functional Correctness | `9.0 / 10` | `26` test functions in source (`11` loader, `9` metrics/export, `2` charts, `4` smoke); earlier verified baseline `16 / 16` passing against `Palo Alto Networks.csv`; post-edit rerun `NOT VERIFIED` |
+| Code Quality | `9.5 / 10` | Modular `src/` layout, typed interfaces, docstrings, pre-edit `ruff check` zero errors (post-edit `NOT VERIFIED`), zero Streamlit deprecation warnings |
+| Testing | `8.0 / 10` | Honest static score pending post-edit execution: `26` test functions in source (earlier verified baseline: `16 / 16` pass) + pre-edit live Chrome CDP pass (`01`–`06` screenshots inspected); post-edit `pytest`, `verify_live_browser.py` (with strengthened assertions), and artifact regeneration are `NOT VERIFIED` |
+| Security & Privacy | `9.0 / 10` | Zero PII stored, CWE-1236 formula-injection escaping added, row-level CSV quasi-identifier disclosure documented, `maxUploadSize = 10`, bounded cache, sanitized exceptions, non-punitive design (post-edit runtime `NOT VERIFIED`) |
+| Performance | `9.0 / 10` | Bounded `@st.cache_data(max_entries=4, ttl=3600)` + `uploaded.file_id` signature + vectorized metrics; fast sub-second slice updates on `1,470` records |
 | Architecture | `9.5 / 10` | Clean separation between config, loader, pure KPI engine, Plotly charts, and Streamlit UI |
-| User Experience | `9.5 / 10` | Verified live dark telemetry UI, clean dual-axis bar/line separation, untruncated KPI labels, interactive sidebar filters, CSV export |
+| User Experience | `9.5 / 10` | Pre-edit verified live dark telemetry UI, clean dual-axis bar/line separation, untruncated KPI labels, interactive sidebar filters, CSV export; post-edit browser rerun `NOT VERIFIED` |
 | Maintainability | `9.5 / 10` | Reproducible `scripts/generate_analysis_artifacts.py` + `verify_live_browser.py` + `pyproject.toml` + tests |
 | Business Value | `9.5 / 10` | Surfacing "Engaged Overwork" (`60.1` Eng + `33.3%` attrition), `4.3% -> 41.9%` stress gradient, and `32.3%` manager-transition attrition |
-| Deployment Readiness | `8.5 / 10` | Local `.venv` ready, `requirements.txt` (`streamlit>=1.50.0`) updated, `gh` CLI authenticated (`vanshkadia2511-pixel`); local `.git`, public remote URL & Streamlit Cloud deployment await user target (`[NEEDS INPUT]`) |
+| Deployment Readiness | `8.5 / 10` | Runtime `requirements.txt` separated from `requirements-dev.txt` (`pytest`, `ruff`, `requests`, `websockets`, `pip-audit`) with matching `pyproject.toml`; local Git initialized with `origin = https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git` (`main == origin/main` at `f345498` prior to Phase 2 edits; live remote HTTP reachability not checked); `.git/config` `user.email` placeholder, `.venv` recreation after folder rename, and Streamlit Cloud deployment URL remain `[NEEDS INPUT]` |

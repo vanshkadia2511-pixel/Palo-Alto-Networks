@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from io import BytesIO
 from typing import Any
 
 import pandas as pd
@@ -61,14 +62,12 @@ div[data-testid="stMetricDelta"] {
 """
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, max_entries=4, ttl=3600)
 def get_prepared_data(file_bytes: bytes | None = None) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Load, validate, normalize, and enrich dataset with caching."""
     if file_bytes is None:
         df_norm, report = load_and_prepare_dataset()
     else:
-        from io import BytesIO
-
         df_norm, report = load_and_prepare_dataset(BytesIO(file_bytes))
     enriched = enrich_diagnostic_metrics(df_norm)
     return enriched, report.to_dict()
@@ -109,12 +108,34 @@ def main() -> None:
     try:
         raw_bytes = uploaded.getvalue() if uploaded is not None else None
         df, report_dict = get_prepared_data(raw_bytes)
-    except Exception as exc:  # noqa: BLE001
+    except ValueError as exc:
         st.error(f"Unable to load dataset: {exc}")
+        st.stop()
+    except FileNotFoundError:
+        st.error("Unable to load dataset: the default dataset file could not be found.")
+        st.stop()
+    except (UnicodeDecodeError, pd.errors.ParserError, pd.errors.EmptyDataError):
+        st.error(
+            "Unable to load dataset: the uploaded file is empty, malformed, or not UTF-8 encoded."
+        )
+        st.stop()
+    except Exception:  # noqa: BLE001
+        st.error(
+            "Unable to load dataset due to an unexpected parsing error. "
+            "Verify the CSV format and try again."
+        )
         st.stop()
 
     report = DataValidationReport(**report_dict)
-    dataset_sig = hashlib.sha256(raw_bytes).hexdigest() if raw_bytes is not None else "default"
+    if uploaded is None:
+        dataset_sig = "default"
+    else:
+        file_id = getattr(uploaded, "file_id", None)
+        dataset_sig = (
+            f"upload:{file_id}"
+            if file_id
+            else hashlib.sha256(raw_bytes or b"").hexdigest()
+        )
     if not report.is_valid:
         st.warning(
             "Uploaded dataset contains unexpected categorical values. "
