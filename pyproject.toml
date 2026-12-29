@@ -1,0 +1,17 @@
+[project]
+name = "palo-alto-engagement-burnout-diagnostics"
+version = "1.0.0"
+description = "Employee Engagement, Satisfaction, and Burnout Diagnostic Analysis at Palo Alto Networks"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]

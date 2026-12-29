@@ -1,0 +1,172 @@
+"""Central configuration, schemas, scale definitions, and visual palettes."""
+
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_DATASET_PATH = PROJECT_ROOT / "Palo Alto Networks.csv"
+
+# Core engagement & well-being ordinal columns (expected scale: 1 to 4)
+ENGAGEMENT_DIMENSIONS = [
+    "JobInvolvement",
+    "JobSatisfaction",
+    "EnvironmentSatisfaction",
+    "RelationshipSatisfaction",
+]
+
+ORDINAL_1_TO_4_COLUMNS = [
+    *ENGAGEMENT_DIMENSIONS,
+    "WorkLifeBalance",
+    "PerformanceRating",
+]
+
+SATISFACTION_AND_WLB_COLUMNS = [
+    *ENGAGEMENT_DIMENSIONS,
+    "WorkLifeBalance",
+]
+
+CATEGORICAL_TEXT_COLUMNS = [
+    "Department",
+    "JobRole",
+    "EducationField",
+    "Gender",
+    "MaritalStatus",
+]
+
+ORDINAL_RANGES: dict[str, tuple[int, int]] = {
+    **{col: (1, 4) for col in ORDINAL_1_TO_4_COLUMNS},
+    "Education": (1, 5),
+    "JobLevel": (1, 5),
+    "StockOptionLevel": (0, 3),
+}
+
+REQUIRED_COLUMNS = [
+    "Age",
+    "Attrition",
+    "BusinessTravel",
+    "DailyRate",
+    "Department",
+    "DistanceFromHome",
+    "Education",
+    "EducationField",
+    "EnvironmentSatisfaction",
+    "Gender",
+    "HourlyRate",
+    "JobInvolvement",
+    "JobLevel",
+    "JobRole",
+    "JobSatisfaction",
+    "MaritalStatus",
+    "MonthlyIncome",
+    "MonthlyRate",
+    "NumCompaniesWorked",
+    "OverTime",
+    "PercentSalaryHike",
+    "PerformanceRating",
+    "RelationshipSatisfaction",
+    "StockOptionLevel",
+    "TotalWorkingYears",
+    "TrainingTimesLastYear",
+    "WorkLifeBalance",
+    "YearsAtCompany",
+    "YearsInCurrentRole",
+    "YearsSinceLastPromotion",
+    "YearsWithCurrManager",
+]
+
+NUMERIC_COLUMNS = [
+    "Age",
+    "Attrition",
+    "DailyRate",
+    "DistanceFromHome",
+    "Education",
+    "EnvironmentSatisfaction",
+    "HourlyRate",
+    "JobInvolvement",
+    "JobLevel",
+    "JobSatisfaction",
+    "MonthlyIncome",
+    "MonthlyRate",
+    "NumCompaniesWorked",
+    "PercentSalaryHike",
+    "PerformanceRating",
+    "RelationshipSatisfaction",
+    "StockOptionLevel",
+    "TotalWorkingYears",
+    "TrainingTimesLastYear",
+    "WorkLifeBalance",
+    "YearsAtCompany",
+    "YearsInCurrentRole",
+    "YearsSinceLastPromotion",
+    "YearsWithCurrManager",
+]
+
+ALLOWED_CATEGORICAL_VALUES: dict[str, set[str]] = {
+    "OverTime": {"Yes", "No"},
+    "BusinessTravel": {"Non-Travel", "Travel_Rarely", "Travel_Frequently"},
+}
+
+TRAVEL_WEIGHTS: dict[str, float] = {
+    "Non-Travel": 0.0,
+    "Travel_Rarely": 0.5,
+    "Travel_Frequently": 1.0,
+}
+
+DIMENSION_LABELS: dict[str, str] = {
+    "JobInvolvement": "Job Involvement",
+    "JobSatisfaction": "Job Satisfaction",
+    "EnvironmentSatisfaction": "Environment Satisfaction",
+    "RelationshipSatisfaction": "Relationship Satisfaction",
+    "WorkLifeBalance": "Work-Life Balance",
+}
+
+EDUCATION_LABELS: dict[int, str] = {
+    1: "Below College",
+    2: "College",
+    3: "Bachelor",
+    4: "Master",
+    5: "Doctor",
+}
+
+TRAVEL_LABELS: dict[str, str] = {
+    "Non-Travel": "Non-Travel",
+    "Travel_Rarely": "Travel Rarely",
+    "Travel_Frequently": "Travel Frequently",
+}
+
+# Thresholds and weights
+LOW_WLB_CUTOFF = 2
+DEFAULT_ENGAGEMENT_THRESHOLD = 45.0
+BURNOUT_RISK_ORDER = ["Low", "Medium", "High"]
+TENURE_BAND_LABELS = ["0-2 yrs", "3-5 yrs", "6-10 yrs", "11+ yrs"]
+COMMUTE_BAND_LABELS = ["Short (1-5)", "Medium (6-15)", "Long (16+)"]
+ROLE_TENURE_LABELS = ["0-1 yrs", "2-4 yrs", "5-7 yrs", "8+ yrs"]
+PROMOTION_GAP_LABELS = ["Recent (0-1 yrs)", "Moderate (2-4 yrs)", "Stagnant (5+ yrs)"]
+MANAGER_TENURE_LABELS = ["0 yrs (New Mgr)", "1-2 yrs", "3-5 yrs", "6+ yrs"]
+TRAINING_BAND_LABELS = ["0 (None)", "1-2 sessions", "3-4 sessions", "5-6 sessions"]
+INCOME_QUARTILE_LABELS = ["Q1 (Lowest)", "Q2", "Q3", "Q4 (Highest)"]
+STOCK_OPTION_LABELS: dict[int, str] = {
+    0: "0 (None)",
+    1: "1 (Entry)",
+    2: "2 (Mid)",
+    3: "3 (High)",
+}
+
+# Palette aligned with Palo Alto Networks visual accents & high-contrast telemetry UI
+PALETTE = {
+    "accent": "#FA582D",
+    "teal": "#2DD4BF",
+    "blue": "#38BDF8",
+    "amber": "#FBBF24",
+    "red": "#F87171",
+    "green": "#34D399",
+    "purple": "#A78BFA",
+    "muted": "#94A3B8",
+    "surface": "#161B22",
+    "border": "#30363D",
+}
+
+BURNOUT_COLORS = {
+    "Low": "#34D399",
+    "Medium": "#FBBF24",
+    "High": "#F87171",
+}
