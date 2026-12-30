@@ -65,9 +65,9 @@ flowchart LR
 - All 5 diagnostic KPIs and `Low` / `Medium` / `High` burnout risk stratification.
 - Explicit Workload & Stress comparisons across OverTime (`Yes` vs. `No`), the 6-tier `Workload Stress Indicator` gradient (`0–100`), `BusinessTravel`, and `DistanceFromHome`.
 - Career-stage & stagnation diagnostics (`JobLevel`, `YearsAtCompany`, `YearsInCurrentRole`, `YearsSinceLastPromotion`, `Career_Stagnation_Flag`) plus secondary context visuals (`YearsWithCurrManager`, `TrainingTimesLastYear`, `StockOptionLevel`, `MonthlyIncome` quartiles, `Gender`, `PerformanceRating`, `Education`).
-- Manager Action Panel priority hotspot bar chart, primary dissatisfaction gap breakdown chart, and de-identified `P1`/`P2`/`P3` CSV action export.
-- Contextual `Stayed vs. Left` validation with live Mann-Whitney U and Chi-Square tests.
-- Interactive Streamlit app with Department/JobRole cascading filters, OverTime radio toggle, Engagement threshold slider, Tenure range slider, Reset button, and zero Streamlit deprecation warnings.
+- Manager Action Panel priority hotspot bar chart, primary dissatisfaction gap breakdown chart, and de-identified `P1`/`P2`/`P3` CSV action export (sanitized against `CWE-1236` formula injection including `\n` and whitespace-prefixed formulas).
+- Contextual `Stayed vs. Left` validation with live core, secondary, and **per-dimension Mann-Whitney U (`Rank_Biserial_r`)** and Chi-Square tests.
+- Interactive Streamlit app with Department/JobRole cascading filters, OverTime radio toggle, Engagement threshold slider, Tenure range slider, Reset button, `10 MB` CSV upload limit, and zero Streamlit deprecation warnings.
 
 ### Honest Limitations (`VERIFIED` Constraints)
 - **Dataset Provenance:** `Palo Alto Networks.csv` contains `1,470` records and `31` attributes matching a generalized HR benchmark schema (e.g., `Laboratory Technician`, `Healthcare Representative`), not live cybersecurity SOC telemetry; `PerformanceRating` only contains `3` and `4`.
@@ -90,11 +90,11 @@ flowchart LR
 
 | Deliverable / Requirement | Status | Evidence | Remaining User Action |
 |---|---|---|---|
-| Analytical Methodology (Steps 1–6) & 5 KPIs | `IMPLEMENTED` *(rerun pending)* | `src/data_loader.py` (`tests/test_data_loader.py`: `11` test functions, earlier baseline `4/4` pass), `src/metrics.py` (`tests/test_metrics.py`: `9` test functions, earlier baseline `6/6` pass); post-edit reruns `NOT VERIFIED` | Re-run `pytest` locally after Step 2 edits |
-| Streamlit Live Analytics Dashboard (4 Modules + Filters) | `IMPLEMENTED` *(post-edit rerun pending)* | `app.py`, `src/dashboard_sections.py`, `tests/test_app_smoke.py` (`4` test functions in source; pre-edit baseline `4/4` pass; post-edit rerun `NOT VERIFIED`), `scripts/verify_live_browser.py` (`0` errors pre-edit, `assets/screenshots/01`–`06`) | Re-run `pytest` & `verify_live_browser.py`; deploy to Streamlit Community Cloud if public URL required (`[NEEDS INPUT]`) |
-| Research Paper (EDA, insights, recommendations) | `IMPLEMENTED` | `docs/RESEARCH_PAPER.md` + `assets/charts/*.png` | Export to PDF/DOCX if portal requires file upload |
+| Analytical Methodology (Steps 1–6) & 5 KPIs | `IMPLEMENTED & TESTED` | `src/data_loader.py` (`tests/test_data_loader.py`: `11/11` pass), `src/metrics.py` (`tests/test_metrics.py`: `10/10` pass), `tests/test_charts.py` (`3/3` pass) | None |
+| Streamlit Live Analytics Dashboard (4 Modules + Audit Tab + Filters) | `IMPLEMENTED & TESTED` | `app.py`, `src/dashboard_sections.py`, `tests/test_app_smoke.py` (`4/4` pass), `ruff` `All checks passed!`, `scripts/verify_live_browser.py` (`Exit 0`, `0` console/JS/HTTP errors, refreshed `assets/screenshots/01`–`06`), `.github/workflows/ci.yml` (remote run `UNVERIFIED`) | Deploy to Streamlit Community Cloud if public URL required (`[NEEDS INPUT]`); monitor Pillow `> 13.0.0` for `CVE-2026-137940` |
+| Research Paper (EDA, insights, recommendations) | `IMPLEMENTED` | `docs/RESEARCH_PAPER.md` + `assets/charts/*.png` + regenerated `assets/verified_metrics_summary.json` | Export to PDF/DOCX if portal requires file upload |
 | Executive Summary for Government Stakeholders | `IMPLEMENTED` | `docs/EXECUTIVE_SUMMARY_GOVERNMENT_STAKEHOLDERS.md` | Review & export if PDF required |
-| Professional GitHub `README.md` | `IMPLEMENTED` | `README.md` | Local Git initialized with `origin = https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git` (`main == origin/main` at `f345498` prior to Phase 2 edits; live remote HTTP reachability not checked). Set `.git/config` `user.email` (`[NEEDS INPUT]`) and push Phase 2 edits |
+| Professional GitHub `README.md` | `IMPLEMENTED` | `README.md` (updated & link/anchor-verified) | Set `.git/config` `user.email` (`[NEEDS INPUT]`) and push changes to `origin/main` |
 | Part A Demo Video + Part B Feedback Video (Unified Mentor) | `READY TO RECORD` | Timed script & cue cards below | Record Part A screen+cam demo & genuine Part B reflection video |
 
 ---
@@ -194,13 +194,15 @@ flowchart LR
 1. **Why not just build an attrition prediction ML model?**  
    *Answer:* The client explicitly requested preventive employee experience diagnostics rather than reactive churn prediction. Rule-based KPIs (`Burnout Risk`, `Stability`, `Workload Stress`) are 100% transparent, auditable for government/HR stakeholders, and tell managers *why* a team is strained—not just a black-box probability.
 2. **Why is Engagement higher (`60.1`) in the High Burnout tier than Low Risk (`56.7`)?**  
-   *Answer:* Overtime staff (`n = 416`) record a higher composite `Engagement Index` (`59.48` vs. `56.63` for non-overtime staff, verified in `assets/verified_metrics_summary.json` -> `overtime_split`), pulling the High Burnout tier mean up—yet when `WorkLifeBalance <= 2`, `33.3%` still leave. Individual per-dimension `overtime_dimension_means` are wired in `scripts/generate_analysis_artifacts.py` and remain `pending artifact regeneration` in `assets/verified_metrics_summary.json`. Dedicated performers burn out quietly unless balance and overtime are monitored alongside engagement.
+   *Answer:* Overtime staff (`n = 416`) record a higher composite `Engagement Index` (`59.48` vs. `56.63` for non-overtime staff, verified in `assets/verified_metrics_summary.json` -> `overtime_split`), pulling the High Burnout tier mean up—specifically driven by higher `EnvironmentSatisfaction` (`2.84` vs. `2.67`), `RelationshipSatisfaction` (`2.80` vs. `2.68`), and `JobSatisfaction` (`2.77` vs. `2.71`), while `JobInvolvement` is flat (`2.73` vs. `2.73`) and `WorkLifeBalance` dips slightly (`2.73` vs. `2.77`; verified in `overtime_dimension_means`). Yet when `WorkLifeBalance <= 2`, `33.3%` still leave—dedicated performers burn out quietly unless balance and overtime are monitored alongside engagement.
 3. **How is Satisfaction Stability Score calculated?**  
    *Answer:* Using population standard deviation (`ddof=0`) across the four `1–4` engagement dimensions divided by `1.5` (the mathematical maximum `pstdev` of four `[1, 4]` ratings: `1, 1, 4, 4`), subtracted from `1` and scaled `0–100`.
 4. **Is this live Palo Alto Networks employee data?**  
    *Answer:* It uses the `Palo Alto Networks.csv` dataset provided in the project brief (`1,470` rows, `31` columns). Because job roles include `Laboratory Technician` and `Healthcare Representative`, we explicitly disclose in our Audit Report and Research Paper that it reflects a standard benchmark HR schema adapted for the Palo Alto Networks diagnostic case study.
 5. **What if a real HR CSV export has missing survey responses?**  
    *Answer:* `src/data_loader.py` validates schemas, clips out-of-range ordinals to `[1, 4]`, imputes missing satisfaction ratings with the column median, and tags `Imputed_Satisfaction_Flag = True` for audit transparency.
+6. **Which individual engagement dimensions differ significantly between Stayed and Left, and what about the `pip-audit` advisory?**  
+   *Answer:* In Tab 5 (`dimension_statistical_tests`), `JobInvolvement` (`p = 4.65e-06`), `JobSatisfaction` (`p = 7.96e-05`), `EnvironmentSatisfaction` (`p = 2.17e-04`), and `WorkLifeBalance` (`p = 4.65e-02`) are statistically significant, whereas `RelationshipSatisfaction` is **not** (`p = 0.102`). On security, `pip-audit` flags `1` unpatched transitive `MODERATE` CVE (`pillow 13.0.0`, `CVE-2026-137940` in `PIL.ImageMath`), with zero `ImageMath` reachability in our CSV-only app, `streamlit`, or `matplotlib`; it carries a documented scoped waiver until Pillow `> 13.0.0` ships on PyPI.
 
 ---
 
@@ -210,7 +212,7 @@ flowchart LR
 - **Card 2 (KPIs):** Engagement `57.4` | Burnout `34.8` (`8.6%` High Risk) | WLB `2.76` | Stability `45.3` | Stress `38.7`.
 - **Card 3 (Centerpiece Insight):** High Burnout Eng = `60.1`, Attrition = `33.3%` (`45.5%` at `WLB=1`) vs Low Risk `9.1%`! Workload Stress `0 -> 100` climbs `4.3% -> 41.9%`!
 - **Card 4 (Hotspots, Context & Action):** Research Scientists (`11.0%` burnout) | Research Directors (`55.5` eng, silent) | Promo Lag `5+y` (`43.3` stability) | New Mgr `0y` (`32.3%` attr) | Threshold slider + hotspot charts + CSV export.
-- **Card 5 (Validation & Integrity):** `p = 5.84e-10` | Zero PII (`PAN-0001`) | Benchmark schema caveat | `pytest` + `ruff` *(re-run post-edit)*.
+- **Card 5 (Validation & Integrity):** `p = 5.84e-10` (`RelationshipSat` NS at `p = 0.102`) | Zero PII (`PAN-0001`) | Benchmark schema caveat | `28/28 pytest` + `ruff` + live Chrome CDP pass (`1` waived transitive Pillow CVE).
 
 ---
 

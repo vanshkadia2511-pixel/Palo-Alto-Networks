@@ -471,7 +471,7 @@
   ],
   "commute_bands": [
     {
-      "Commute_Band": "Short (1-5)",
+      "Commute_Band": "Short (0-5)",
       "Headcount": 632,
       "Engagement_Index": 57.383966244725734,
       "Burnout_Risk_Score": 33.83438818565401,
@@ -828,7 +828,7 @@
       "Median_Income": 4850.5
     },
     {
-      "Training_Band": "5-6 sessions",
+      "Training_Band": "5+ sessions",
       "Headcount": 184,
       "Engagement_Index": 56.7481884057971,
       "Burnout_Risk_Score": 28.80434782608695,
@@ -845,7 +845,7 @@
   ],
   "training_sessions": [
     {
-      "TrainingTimesLastYear": 0,
+      "TrainingTimesLastYear": 0.0,
       "Headcount": 54,
       "Engagement_Index": 62.962962962962955,
       "Burnout_Risk_Score": 38.58024691358024,
@@ -860,7 +860,7 @@
       "Median_Income": 4823.5
     },
     {
-      "TrainingTimesLastYear": 1,
+      "TrainingTimesLastYear": 1.0,
       "Headcount": 71,
       "Engagement_Index": 55.281690140845065,
       "Burnout_Risk_Score": 32.86384976525821,
@@ -875,7 +875,7 @@
       "Median_Income": 5736.0
     },
     {
-      "TrainingTimesLastYear": 2,
+      "TrainingTimesLastYear": 2.0,
       "Headcount": 547,
       "Engagement_Index": 57.297379646556976,
       "Burnout_Risk_Score": 37.050578915295546,
@@ -890,7 +890,7 @@
       "Median_Income": 4960.0
     },
     {
-      "TrainingTimesLastYear": 3,
+      "TrainingTimesLastYear": 3.0,
       "Headcount": 491,
       "Engagement_Index": 57.24711473183977,
       "Burnout_Risk_Score": 33.80855397148675,
@@ -905,7 +905,7 @@
       "Median_Income": 4898.0
     },
     {
-      "TrainingTimesLastYear": 4,
+      "TrainingTimesLastYear": 4.0,
       "Headcount": 123,
       "Engagement_Index": 58.672086720867206,
       "Burnout_Risk_Score": 37.12737127371273,
@@ -920,7 +920,7 @@
       "Median_Income": 4766.0
     },
     {
-      "TrainingTimesLastYear": 5,
+      "TrainingTimesLastYear": 5.0,
       "Headcount": 119,
       "Engagement_Index": 55.95238095238095,
       "Burnout_Risk_Score": 29.83193277310924,
@@ -935,7 +935,7 @@
       "Median_Income": 4447.0
     },
     {
-      "TrainingTimesLastYear": 6,
+      "TrainingTimesLastYear": 6.0,
       "Headcount": 65,
       "Engagement_Index": 58.2051282051282,
       "Burnout_Risk_Score": 26.92307692307692,
@@ -1387,6 +1387,141 @@
       "Statistic": 55.02513005962798,
       "p_value": 1.189985660234132e-13,
       "Significant_05": true
+    }
+  ],
+  "dimension_statistical_tests": [
+    {
+      "Column": "JobInvolvement",
+      "Dimension": "Job Involvement",
+      "Comparison": "Job Involvement: Stayed vs. Left",
+      "Test": "Mann-Whitney U",
+      "Group_A": "Stayed (n=1233, mean=2.77)",
+      "Group_B": "Left (n=237, mean=2.52)",
+      "Stayed_Mean": 2.770478507704785,
+      "Left_Mean": 2.518987341772152,
+      "Mean_Delta": 0.2514911659326331,
+      "Statistic": 170264.0,
+      "Rank_Biserial_r": 0.16530981688516566,
+      "p_value": 4.651927394730666e-06,
+      "Significant_05": true
+    },
+    {
+      "Column": "JobSatisfaction",
+      "Dimension": "Job Satisfaction",
+      "Comparison": "Job Satisfaction: Stayed vs. Left",
+      "Test": "Mann-Whitney U",
+      "Group_A": "Stayed (n=1233, mean=2.78)",
+      "Group_B": "Left (n=237, mean=2.47)",
+      "Stayed_Mean": 2.778588807785888,
+      "Left_Mean": 2.4683544303797467,
+      "Mean_Delta": 0.31023437740614135,
+      "Statistic": 168858.5,
+      "Rank_Biserial_r": 0.15569038501681942,
+      "p_value": 7.957917840891011e-05,
+      "Significant_05": true
+    },
+    {
+      "Column": "EnvironmentSatisfaction",
+      "Dimension": "Environment Satisfaction",
+      "Comparison": "Environment Satisfaction: Stayed vs. Left",
+      "Test": "Mann-Whitney U",
+      "Group_A": "Stayed (n=1233, mean=2.77)",
+      "Group_B": "Left (n=237, mean=2.46)",
+      "Stayed_Mean": 2.7712895377128954,
+      "Left_Mean": 2.4641350210970465,
+      "Mean_Delta": 0.3071545166158489,
+      "Statistic": 167434.0,
+      "Rank_Biserial_r": 0.14594091458177205,
+      "p_value": 0.00021730490274301747,
+      "Significant_05": true
+    },
+    {
+      "Column": "RelationshipSatisfaction",
+      "Dimension": "Relationship Satisfaction",
+      "Comparison": "Relationship Satisfaction: Stayed vs. Left",
+      "Test": "Mann-Whitney U",
+      "Group_A": "Stayed (n=1233, mean=2.73)",
+      "Group_B": "Left (n=237, mean=2.60)",
+      "Stayed_Mean": 2.7339821573398218,
+      "Left_Mean": 2.5991561181434597,
+      "Mean_Delta": 0.13482603919636205,
+      "Statistic": 155542.5,
+      "Rank_Biserial_r": 0.06455388216452618,
+      "p_value": 0.10202516234001409,
+      "Significant_05": false
+    },
+    {
+      "Column": "WorkLifeBalance",
+      "Dimension": "Work-Life Balance",
+      "Comparison": "Work-Life Balance: Stayed vs. Left",
+      "Test": "Mann-Whitney U",
+      "Group_A": "Stayed (n=1233, mean=2.78)",
+      "Group_B": "Left (n=237, mean=2.66)",
+      "Stayed_Mean": 2.781021897810219,
+      "Left_Mean": 2.6582278481012658,
+      "Mean_Delta": 0.12279404970895325,
+      "Statistic": 156511.5,
+      "Rank_Biserial_r": 0.07118584906628889,
+      "p_value": 0.04647299591978787,
+      "Significant_05": true
+    }
+  ],
+  "overtime_dimension_means": [
+    {
+      "OverTime": "No",
+      "Headcount": 1054,
+      "JobInvolvement": 2.7314990512333965,
+      "JobSatisfaction": 2.7115749525616697,
+      "EnvironmentSatisfaction": 2.6736242884250476,
+      "RelationshipSatisfaction": 2.6793168880455407,
+      "WorkLifeBalance": 2.7732447817836814
+    },
+    {
+      "OverTime": "Yes",
+      "Headcount": 416,
+      "JobInvolvement": 2.7259615384615383,
+      "JobSatisfaction": 2.7716346153846154,
+      "EnvironmentSatisfaction": 2.84375,
+      "RelationshipSatisfaction": 2.795673076923077,
+      "WorkLifeBalance": 2.730769230769231
+    }
+  ],
+  "manager_tenure_dimension_means": [
+    {
+      "Manager_Tenure_Band": "0 yrs (New Mgr)",
+      "Headcount": 263,
+      "JobInvolvement": 2.612167300380228,
+      "JobSatisfaction": 2.711026615969582,
+      "EnvironmentSatisfaction": 2.7300380228136882,
+      "RelationshipSatisfaction": 2.661596958174905,
+      "WorkLifeBalance": 2.802281368821293
+    },
+    {
+      "Manager_Tenure_Band": "1-2 yrs",
+      "Headcount": 420,
+      "JobInvolvement": 2.769047619047619,
+      "JobSatisfaction": 2.780952380952381,
+      "EnvironmentSatisfaction": 2.697619047619048,
+      "RelationshipSatisfaction": 2.783333333333333,
+      "WorkLifeBalance": 2.738095238095238
+    },
+    {
+      "Manager_Tenure_Band": "3-5 yrs",
+      "Headcount": 271,
+      "JobInvolvement": 2.7527675276752768,
+      "JobSatisfaction": 2.697416974169742,
+      "EnvironmentSatisfaction": 2.7195571955719555,
+      "RelationshipSatisfaction": 2.6752767527675276,
+      "WorkLifeBalance": 2.7306273062730626
+    },
+    {
+      "Manager_Tenure_Band": "6+ yrs",
+      "Headcount": 516,
+      "JobInvolvement": 2.746124031007752,
+      "JobSatisfaction": 2.7112403100775193,
+      "EnvironmentSatisfaction": 2.738372093023256,
+      "RelationshipSatisfaction": 2.699612403100775,
+      "WorkLifeBalance": 2.7751937984496124
     }
   ],
   "priority_hotspots_top10": [

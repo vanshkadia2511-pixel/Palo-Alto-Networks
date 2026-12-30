@@ -24,6 +24,7 @@ def test_app_renders_all_tabs_without_exception() -> None:
     assert at.metric[2].value == "2.76 / 4.0"
     assert at.metric[3].value == "45.3 / 100"
     assert at.metric[4].value == "38.7 / 100"
+    assert any("Per-Dimension Mann-Whitney U Tests" in m.value for m in at.markdown)
 
 
 def test_app_all_sidebar_filters_and_reset() -> None:
@@ -89,6 +90,8 @@ def test_app_constant_tenure_and_custom_department_guard() -> None:
     sample = load_raw_dataframe().head(5).copy()
     sample["YearsAtCompany"] = 4
     sample["Department"] = "Unknown"
+    sample.loc[sample.index[0], "OverTime"] = "Maybe"
+    sample.loc[sample.index[0], "JobSatisfaction"] = None
     csv_bytes = sample.to_csv(index=False).encode("utf-8")
 
     at = AppTest.from_file(APP_PATH, default_timeout=30)
@@ -100,6 +103,8 @@ def test_app_constant_tenure_and_custom_department_guard() -> None:
     assert not at.exception
     assert "5 employees" in at.caption[0].value
     assert any("constant across loaded cohort" in c.value for c in at.caption)
+    assert any("unexpected categorical values" in w.value for w in at.warning)
+    assert any("Imputed 1 missing value" in i.value for i in at.info)
 
     # Clearing uploaded CSV restores the default 1,470 cohort cleanly
     at.file_uploader[0].clear().run()

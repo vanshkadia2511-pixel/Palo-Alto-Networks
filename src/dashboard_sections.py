@@ -28,6 +28,7 @@ from src.data_loader import DataValidationReport
 from src.metrics import (
     build_flagged_employees_table,
     build_priority_action_table,
+    compute_dimension_statistical_tests,
     compute_dimension_summary,
     compute_kpis,
     compute_overtime_wlb_matrix,
@@ -56,12 +57,15 @@ _STAT_TEST_FORMAT: dict[str, str] = {
 }
 
 
-_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
 
 
 def _escape_csv_cell(val: object) -> object:
     """Neutralize leading spreadsheet formula characters in string values."""
-    if isinstance(val, str) and val.startswith(_FORMULA_PREFIXES):
+    if isinstance(val, str) and (
+        val.startswith(_FORMULA_PREFIXES)
+        or val.lstrip(" \t\r\n").startswith(("=", "+", "-", "@"))
+    ):
         return f"'{val}"
     return val
 
@@ -479,6 +483,34 @@ def render_contextual_audit_tab(
         st.markdown("**Additional Contextual Checks (Manager Transition, Stagnation & Equity)**")
         st.dataframe(
             pd.DataFrame(sec_rows).style.format(_STAT_TEST_FORMAT),
+            width="stretch",
+            hide_index=True,
+        )
+
+    dim_stat_rows = compute_dimension_statistical_tests(df)
+    if dim_stat_rows:
+        st.markdown("**Per-Dimension Mann-Whitney U Tests (Stayed vs. Left, 1–4 Scale)**")
+        dim_stat_cols = [
+            "Dimension",
+            "Stayed_Mean",
+            "Left_Mean",
+            "Mean_Delta",
+            "Statistic",
+            "Rank_Biserial_r",
+            "p_value",
+            "Significant_05",
+        ]
+        st.dataframe(
+            pd.DataFrame(dim_stat_rows)[dim_stat_cols].style.format(
+                {
+                    "Stayed_Mean": "{:.2f}",
+                    "Left_Mean": "{:.2f}",
+                    "Mean_Delta": "{:+.2f}",
+                    "Statistic": "{:.1f}",
+                    "Rank_Biserial_r": "{:+.3f}",
+                    "p_value": "{:.3e}",
+                }
+            ),
             width="stretch",
             hide_index=True,
         )

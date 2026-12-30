@@ -107,12 +107,14 @@ def test_secondary_dimensions_and_boundary_edges(full_df: pd.DataFrame) -> None:
     ]:
         assert full_df[col].isna().sum() == 0
 
-    # Zero-distance & constant-income tiny subset must not produce NaN or qcut ValueError
+    # Zero-distance, high training count & constant-income tiny subset must not produce NaN or qcut ValueError
     tiny = full_df.head(2).copy()
     tiny["DistanceFromHome"] = 0
+    tiny["TrainingTimesLastYear"] = 9
     tiny["MonthlyIncome"] = 5000
     recomputed = enrich_diagnostic_metrics(tiny)
-    assert (recomputed["Commute_Band"] == "Short (1-5)").all()
+    assert (recomputed["Commute_Band"] == "Short (0-5)").all()
+    assert (recomputed["Training_Band"] == "5+ sessions").all()
     assert recomputed["Income_Quartile"].isna().sum() == 0
 
     # Secondary statistical checks and grammar of priority table
@@ -155,13 +157,32 @@ def test_dimension_statistical_tests_on_full_dataset(full_df: pd.DataFrame) -> N
         assert pytest.approx(row["Mean_Delta"], abs=1e-9) == row["Stayed_Mean"] - row["Left_Mean"]
 
 
+def test_overtime_chi_square_label_with_unexpected_category(full_df: pd.DataFrame) -> None:
+    sample = full_df.head(30).copy()
+    sample.loc[sample.index[:5], "OverTime"] = "Maybe"
+    tests = compute_statistical_tests(sample)
+    ot_test = next(t for t in tests if t["Comparison"] == "OverTime Status vs. Contextual Attrition")
+    assert ot_test["Group_A"] == "3 OverTime categories"
+    assert ot_test["Group_B"] == "Total n=30"
+
+
 def test_sanitize_csv_for_export_escapes_formulas() -> None:
     df = pd.DataFrame(
         {
-            "text": ["=cmd|' /C calc'!A0", "+1+1", "-1+1", "@SUM(1,2)", "\t=1", "\r=1", "Safe"],
-            "cat": pd.Categorical(["=bad", "ok", "ok", "ok", "ok", "ok", "ok"]),
-            "int_col": [-1, -2, 0, 1, 2, 3, 4],
-            "float_col": [-1.5, 0.0, 2.5, 3.5, 4.5, 5.5, 6.5],
+            "text": [
+                "=cmd|' /C calc'!A0",
+                "+1+1",
+                "-1+1",
+                "@SUM(1,2)",
+                "\t=1",
+                "\r=1",
+                "\n=1",
+                " =1+1",
+                "Safe",
+            ],
+            "cat": pd.Categorical(["=bad", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok"]),
+            "int_col": [-1, -2, 0, 1, 2, 3, 4, 5, 6],
+            "float_col": [-1.5, 0.0, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5],
         }
     )
     sanitized = _sanitize_csv_for_export(df)
@@ -172,11 +193,13 @@ def test_sanitize_csv_for_export_escapes_formulas() -> None:
         "'@SUM(1,2)",
         "'\t=1",
         "'\r=1",
+        "'\n=1",
+        "' =1+1",
         "Safe",
     ]
     assert sanitized["cat"].iloc[0] == "'=bad"
     assert sanitized["cat"].iloc[1] == "ok"
     assert pd.api.types.is_numeric_dtype(sanitized["int_col"])
     assert pd.api.types.is_numeric_dtype(sanitized["float_col"])
-    assert sanitized["int_col"].tolist() == [-1, -2, 0, 1, 2, 3, 4]
-    assert sanitized["float_col"].tolist() == [-1.5, 0.0, 2.5, 3.5, 4.5, 5.5, 6.5]
+    assert sanitized["int_col"].tolist() == [-1, -2, 0, 1, 2, 3, 4, 5, 6]
+    assert sanitized["float_col"].tolist() == [-1.5, 0.0, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5]

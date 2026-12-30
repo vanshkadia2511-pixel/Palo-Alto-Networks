@@ -72,7 +72,7 @@ def test_blank_categoricals_negative_tenure_and_existing_employee_id() -> None:
 def test_malformed_empty_and_non_utf8_csv_inputs(tmp_path) -> None:
     empty_file = tmp_path / "empty.csv"
     empty_file.write_bytes(b"")
-    with pytest.raises(Exception):  # pandas EmptyDataError
+    with pytest.raises(pd.errors.EmptyDataError):
         load_raw_dataframe(empty_file)
 
     header_only = tmp_path / "header_only.csv"
@@ -152,6 +152,9 @@ def test_fractional_ordinal_rounding_warning() -> None:
 def test_cross_column_tenure_sanity_warnings_preserve_rows() -> None:
     raw = load_raw_dataframe().head(4).copy()
     raw["YearsAtCompany"] = 2
+    raw["YearsInCurrentRole"] = 1
+    raw["YearsSinceLastPromotion"] = 1
+    raw["YearsWithCurrManager"] = 1
     raw.loc[0, "YearsInCurrentRole"] = 5
     raw.loc[1, "YearsSinceLastPromotion"] = 4
     raw.loc[2, "YearsWithCurrManager"] = 6

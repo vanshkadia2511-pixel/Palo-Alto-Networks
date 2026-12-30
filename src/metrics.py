@@ -397,12 +397,18 @@ def compute_statistical_tests(df: pd.DataFrame) -> list[dict[str, Any]]:
     ct_ot = pd.crosstab(df["OverTime"], df["Attrition"])
     if ct_ot.shape[0] >= 2 and ct_ot.shape[1] >= 2:
         chi2, p_val, _, _ = stats.chi2_contingency(ct_ot)
+        if ct_ot.shape[0] == 2 and set(ct_ot.index.astype(str)) == {"No", "Yes"}:
+            group_a = f"No OT (n={int((df['OverTime']=='No').sum())})"
+            group_b = f"Yes OT (n={int((df['OverTime']=='Yes').sum())})"
+        else:
+            group_a = f"{ct_ot.shape[0]} OverTime categories"
+            group_b = f"Total n={len(df)}"
         results.append(
             {
                 "Comparison": "OverTime Status vs. Contextual Attrition",
                 "Test": "Chi-Square Independence",
-                "Group_A": f"No OT (n={int((df['OverTime']=='No').sum())})",
-                "Group_B": f"Yes OT (n={int((df['OverTime']=='Yes').sum())})",
+                "Group_A": group_a,
+                "Group_B": group_b,
                 "Statistic": float(chi2),
                 "p_value": float(p_val),
                 "Significant_05": bool(p_val < 0.05),
@@ -589,7 +595,7 @@ def build_priority_action_table(
             "Relationship Satisfaction": row["RelSat"],
             "Job Involvement": row["JobInv"],
         }
-        weakest = min(dim_scores, key=dim_scores.get)
+        weakest = min(dim_scores, key=lambda k: dim_scores[k])
         if dim_scores[weakest] < 2.70:
             drivers.append(f"Targeted pulse check on {weakest}")
         if row["Stagnation_Pct"] >= 20.0:

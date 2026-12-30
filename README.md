@@ -4,9 +4,9 @@
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50%2B-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![Tests](https://img.shields.io/badge/pytest-26%20tests%20(rerun%20pending)-FBBF24)](#testing-and-quality)
-[![Ruff](https://img.shields.io/badge/lint-ruff%20(rerun%20pending)-FBBF24)](#testing-and-quality)
-[![pip-audit](https://img.shields.io/badge/security-pip--audit%20(rerun%20pending)-FBBF24)](#testing-and-quality)
+[![Tests](https://img.shields.io/badge/pytest-28%20passed-34D399)](#testing-and-quality)
+[![Ruff](https://img.shields.io/badge/lint-ruff%20passing-34D399)](#testing-and-quality)
+[![pip-audit](https://img.shields.io/badge/security-1%20waived%20CVE-FBBF24)](#testing-and-quality)
 
 An interactive **Streamlit Diagnostic Application**, **Research Paper**, and **Government Stakeholder Executive Brief** built to uncover early-warning burnout risk, workload stress, cross-dimension satisfaction gaps, career-stagnation patterns, and manager-transition hotspots across **`1,470` employee records** (`Palo Alto Networks.csv`).
 
@@ -32,7 +32,7 @@ An interactive **Streamlit Diagnostic Application**, **Research Paper**, and **G
 
 ## Live Dashboard Preview
 
-*(Pre-Phase-2 baseline captured directly from the live running Streamlit app in headless Chrome at `1440×960`, dark theme, across all 5 diagnostic tabs + active OverTime filter with zero console/JS/HTTP errors and zero Streamlit deprecation warnings. Note: sidebar screenshots show Streamlit's default `200MB` label captured before `maxUploadSize = 10` MB was configured in `.streamlit/config.toml`; post-edit browser rerun is `NOT VERIFIED`.)*
+*(Captured directly from the live running Streamlit app in headless Chrome at `1440×960`, dark theme, via `scripts/verify_live_browser.py` (`Exit 0`) across all 5 diagnostic tabs + active OverTime filter with zero console/JS/HTTP errors, `10MB per file • CSV` upload limit displayed, Tab 5 per-dimension Mann-Whitney U table rendered, and resolved `Promotion Lag` / `Income Quartiles` label spacing.)*
 
 | Engagement Overview (`n = 1,470`) | Burnout & Workload Risk Dashboard |
 |---|---|
@@ -91,7 +91,7 @@ All KPIs are computed deterministically in [`src/metrics.py`](src/metrics.py) ov
    - **Research Directors (`n = 80`):** Lowest Engagement Index (`55.5`) and highest `< 45` alert share (`31.3%`) despite low turnover (`2.5%`)—indicating **silent disengagement**.
    - **Promotion Lag & Manager Transitions:** Staff `5+ yrs` without promotion (`n = 260`) drop to `43.3` Satisfaction Stability, while employees in year `0` with a new manager (`n = 263`) record `32.3%` contextual attrition vs. `12.6%` for `1+ yrs` (`p = 6.69e-15`).
 4. **Statistical Validation (Contextual Stayed vs. Left):**
-   Departed employees (`n = 237`) scored `50.42` vs. `58.79` Engagement (`Mann-Whitney U = 182,951.0, p = 5.84e-10`) and `53.6%` vs. `23.4%` OverTime (`Chi-Square = 87.56, p = 8.16e-21`).
+   Departed employees (`n = 237`) scored `50.42` vs. `58.79` Engagement (`Mann-Whitney U = 182,951.0, p = 5.84e-10`) and `53.6%` vs. `23.4%` OverTime (`Chi-Square = 87.56, p = 8.16e-21`). Per-dimension Mann-Whitney U tests (`dimension_statistical_tests`) confirm statistically significant Stayed vs. Left differences (`p < 0.05`) on `JobInvolvement`, `JobSatisfaction`, `EnvironmentSatisfaction`, and `WorkLifeBalance` (`p = 4.65e-02`), while `RelationshipSatisfaction` is **not** significant (`p = 1.02e-01`).
 
 | Burnout Matrix (`OverTime × WLB`) | Burnout Tiers & Contextual Attrition |
 |---|---|
@@ -139,7 +139,7 @@ flowchart LR
 2. **Burnout Risk Dashboard:** `Low / Medium / High` tier donut, `OverTime × WorkLifeBalance` risk heatmap, explicit `OverTime vs. Non-Overtime` comparison, `Workload Stress Indicator (0–100)` gradient, travel/commute stress charts, and department risk table.
 3. **Role & Career Stage Analysis:** `JobRole` bubble quadrant, dual-axis `JobLevel` & `YearsAtCompany` trends, `YearsInCurrentRole` / `YearsSinceLastPromotion` stagnation charts, plus **Additional Workforce Context** (`YearsWithCurrManager`, `TrainingTimesLastYear`, `StockOptionLevel`, `MonthlyIncome` quartiles, `Gender`, `PerformanceRating`, `Education`).
 4. **Manager Action Panel:** Live `P1 Critical`, `P2 High Priority`, and `P3 Preventive Watch` alerts driven by the Engagement Threshold slider, Top Intervention Priority horizontal bar chart, Alert Root-Cause breakdown chart, Department × Role hotspot table, and de-identified CSV roster download.
-5. **Contextual Attrition & Data Audit:** Stayed vs. Left dimensional comparison, live core + secondary Mann-Whitney U / Chi-Square p-value tables, and Step 1 data validation audit summary.
+5. **Contextual Attrition & Data Audit:** Stayed vs. Left dimensional comparison, live core + secondary Mann-Whitney U / Chi-Square p-value tables, **Per-Dimension Mann-Whitney U Tests (Stayed vs. Left, 1–4 Scale)** with rank-biserial effect sizes, and Step 1 data validation audit summary.
 
 ### Sidebar User Capabilities
 - **Department & Cascading Job Role Filters**
@@ -167,6 +167,9 @@ flowchart LR
 
 ```text
 Palo Alto Networks/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                                     # GitHub Actions CI: ruff, pytest & scoped pip-audit
 ├── .streamlit/
 │   └── config.toml                                    # Dark UI theme, 10 MB upload limit & telemetry off
 ├── assets/
@@ -241,8 +244,8 @@ Palo Alto Networks/
    ```
 6. *(Optional)* Run dependency vulnerability scan and live headless Chrome audit (requires `requirements-dev.txt`):
    ```bash
-   # Dependency CVE audit on runtime packages
-   pip-audit -r requirements.txt
+   # Dependency CVE audit on runtime packages (scoped waiver until Pillow > 13.0.0 ships on PyPI)
+   pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
    # Automated headless Chrome CDP verification & screenshot capture
    python scripts/verify_live_browser.py
@@ -252,20 +255,21 @@ Palo Alto Networks/
 
 ## Testing and Quality
 
-Run locally using `.venv` *(post-edit reruns pending)*:
+Run locally using `.venv`:
 
 ```bash
 # Static lint check
 ruff check src app.py tests scripts
 
 # Unit, chart, and Streamlit AppTest suite
-pytest -v
+pytest tests -v
 ```
 
-- **Observed Lint Output:** Pre-edit baseline reported `All checks passed!`; post-edit `ruff` rerun is `NOT VERIFIED` / `rerun pending`.
-- **Observed Test Output:** `26` test functions are defined in source (`tests/test_data_loader.py`: 11, `tests/test_metrics.py`: 9 including CSV export sanitization, `tests/test_charts.py`: 2, `tests/test_app_smoke.py`: 4). Earlier verified baseline was `16 passed` before Phase 2 / Step 2 test expansions and edits were applied; post-edit `pytest` rerun is `NOT VERIFIED` / `rerun pending`.
-- **Dependency Security Audit (`pip-audit -r requirements.txt`):** Configured in `requirements-dev.txt` and `pyproject.toml`; execution status is `NOT VERIFIED` / `rerun pending`.
-- **Live Browser Verification (`scripts/verify_live_browser.py`):** *(Pre-edit baseline)* Headless Chrome CDP (`1440×960`) verified initial render, all 5 diagnostic tabs (`Engagement Health Overview`, `Burnout Risk Dashboard`, `Role & Career Stage Analysis`, `Manager Action Panel`, `Contextual Attrition & Data Audit`), all 22 Plotly charts, Tab 3 demographic/education/performance expander tables, Tab 4 `Download Action Roster (CSV)` file export (`552` rows, all `PAN-*` de-identified IDs), live `OverTime = Yes` filter (`59.5 / 100`, `71.2 / 100`) + `Reset Filters` (`57.4 / 100`), sidebar `st.file_uploader` edge-case CSV ingestion (`10` rows with null/blank/out-of-spec values -> audit banners & `59.2 / 100` engagement -> clear back to `1,470`), invalid-schema CSV graceful error banner (`Unable to load dataset` -> clear back to `1,470`), zero console/JS/HTTP errors, and zero Streamlit deprecation warnings (`width="stretch"`). Post-edit browser rerun is `NOT VERIFIED` / `rerun pending`.
+- **Observed Lint Output (`VERIFIED`):** `ruff check src app.py tests scripts` → `All checks passed!` (`Exit 0`).
+- **Observed Test Output (`VERIFIED`):** `pytest tests -v` → **`28 passed in 39.49s` (`Exit 0`)** (`tests/test_data_loader.py`: 11, `tests/test_metrics.py`: 10 including CSV export sanitization and unexpected-category `OverTime` label handling, `tests/test_charts.py`: 3 including `2×4` heatmap slice guard, `tests/test_app_smoke.py`: 4 including Tab 5 dimension stats table and simultaneous warning + imputation banners).
+- **Dependency Security Audit (`VERIFIED`):** Unfiltered `pip-audit -r requirements.txt` reports `1` unpatched transitive CVE: `pillow 13.0.0` `CVE-2026-137940` / `GHSA-rr9w-vmjp-9cg9` (`MODERATE`, `CVSS 4.0`, `CWE-190` in `PIL.ImageMath`; no PyPI release `> 13.0.0` yet; upstream fix merged in `python-pillow/Pillow#10641`; zero `ImageMath` references in project code, `streamlit`, or `matplotlib`). Scoped `pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940` returns **`No known vulnerabilities found, 1 ignored` (`Exit 0`)**. See [`docs/AUDIT_REPORT.md`](docs/AUDIT_REPORT.md) for full waiver details.
+- **Live Browser Verification (`VERIFIED`):** `python scripts/verify_live_browser.py` (`Exit 0`, headless Chrome CDP `1440×960`) verified initial render, all 5 diagnostic tabs (`9+18+30+6+3` Plotly SVGs across all 22 charts), Tab 3 demographic/education/performance expander tables, Tab 4 `Download Action Roster (CSV)` file export (`552` rows, all `PAN-*` de-identified IDs), Tab 5 per-dimension Mann-Whitney U table, live `OverTime = Yes` filter (`59.5 / 100`, `71.2 / 100`) + `Reset Filters` (`57.4 / 100`), simultaneous invalid-categorical + imputation banners on edge-case CSV upload (clearing back to `1,470`), invalid-schema CSV graceful error banner (clearing back to `1,470`), zero console/JS/HTTP errors, and refreshed screenshots `01`–`06`.
+- **CI Workflow (`.github/workflows/ci.yml`):** Configured to run `ruff`, `pytest tests -v`, and scoped `pip-audit` on pushes/PRs to `main` (`UNVERIFIED` remotely until committed and pushed).
 
 ---
 
@@ -287,7 +291,7 @@ pytest -v
 - **Privacy, Exports & Upload Hardening:**
   - The source CSV omits direct PII; deterministic anonymized identifiers (`PAN-0001`..`PAN-1470`) are generated strictly for triage.
   - **De-identified Row-Level CSV Export (Not Aggregate-Only):** The Manager Action Panel downloads `palo_alto_burnout_engagement_alerts.csv` at the **individual row level** containing `PAN-*` IDs **plus quasi-identifiers** (`Department`, `JobRole`, `JobLevel`, `YearsAtCompany`, `YearsSinceLastPromotion`) and diagnostic scores. Restrict access to authorized HR/leadership personnel.
-  - **CSV Formula-Injection Mitigation (`CWE-1236`):** `_sanitize_csv_for_export()` in [`src/dashboard_sections.py`](src/dashboard_sections.py) prefixes string and categorical cell values starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with a leading `'`.
+  - **CSV Formula-Injection Mitigation (`CWE-1236`):** `_sanitize_csv_for_export()` in [`src/dashboard_sections.py`](src/dashboard_sections.py) prefixes string and categorical cell values starting with `=`, `+`, `-`, `@`, `\t`, `\r`, `\n` (or whitespace followed by `=`, `+`, `-`, `@`) with a leading `'`.
   - **Upload Limit & Telemetry:** [`.streamlit/config.toml`](.streamlit/config.toml) sets `maxUploadSize = 10` MB for optional CSV uploads and `gatherUsageStats = false`.
   - **Ethical Use:** Historical `Attrition` is used solely for contextual validation (Step 6)—never for automated disciplinary scoring or predictive termination profiling.
 - **Repository & Deployment:** GitHub Repository: https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks (`origin = https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git`; `main == origin/main` at `f345498` prior to Phase 2 edits; live remote HTTP reachability not checked) | Streamlit Community Cloud URL: `[NEEDS INPUT]` (if external hosting is required for final submission).

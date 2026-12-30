@@ -466,6 +466,10 @@ def main() -> None:
     env["STREAMLIT_SERVER_HEADLESS"] = "true"
     env["STREAMLIT_BROWSER_GATHER_USAGE_STATS"] = "false"
 
+    st_log_fd, st_log_name = tempfile.mkstemp(prefix="st_verify_log_", suffix=".txt")
+    os.close(st_log_fd)
+    st_log_path = Path(st_log_name)
+    st_log_fh = st_log_path.open("w", encoding="utf-8")
     st_proc = subprocess.Popen(
         [
             sys.executable,
@@ -481,7 +485,7 @@ def main() -> None:
             "true",
         ],
         cwd=str(PROJECT_ROOT),
-        stdout=subprocess.PIPE,
+        stdout=st_log_fh,
         stderr=subprocess.STDOUT,
         text=True,
         env=env,
@@ -553,10 +557,13 @@ def main() -> None:
                 chrome_proc.kill()
         st_proc.terminate()
         try:
-            st_out, _ = st_proc.communicate(timeout=5)
+            st_proc.wait(timeout=5)
         except subprocess.TimeoutExpired:
             st_proc.kill()
-            st_out, _ = st_proc.communicate()
+            st_proc.wait()
+        st_log_fh.close()
+        st_out = st_log_path.read_text(encoding="utf-8", errors="replace") if st_log_path.exists() else ""
+        st_log_path.unlink(missing_ok=True)
         shutil.rmtree(user_data_dir, ignore_errors=True)
         shutil.rmtree(download_dir, ignore_errors=True)
         shutil.rmtree(upload_tmp_dir, ignore_errors=True)

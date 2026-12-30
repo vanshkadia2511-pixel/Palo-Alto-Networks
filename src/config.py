@@ -138,11 +138,11 @@ LOW_WLB_CUTOFF = 2
 DEFAULT_ENGAGEMENT_THRESHOLD = 45.0
 BURNOUT_RISK_ORDER = ["Low", "Medium", "High"]
 TENURE_BAND_LABELS = ["0-2 yrs", "3-5 yrs", "6-10 yrs", "11+ yrs"]
-COMMUTE_BAND_LABELS = ["Short (1-5)", "Medium (6-15)", "Long (16+)"]
+COMMUTE_BAND_LABELS = ["Short (0-5)", "Medium (6-15)", "Long (16+)"]
 ROLE_TENURE_LABELS = ["0-1 yrs", "2-4 yrs", "5-7 yrs", "8+ yrs"]
 PROMOTION_GAP_LABELS = ["Recent (0-1 yrs)", "Moderate (2-4 yrs)", "Stagnant (5+ yrs)"]
 MANAGER_TENURE_LABELS = ["0 yrs (New Mgr)", "1-2 yrs", "3-5 yrs", "6+ yrs"]
-TRAINING_BAND_LABELS = ["0 (None)", "1-2 sessions", "3-4 sessions", "5-6 sessions"]
+TRAINING_BAND_LABELS = ["0 (None)", "1-2 sessions", "3-4 sessions", "5+ sessions"]
 INCOME_QUARTILE_LABELS = ["Q1 (Lowest)", "Q2", "Q3", "Q4 (Highest)"]
 STOCK_OPTION_LABELS: dict[int, str] = {
     0: "0 (None)",

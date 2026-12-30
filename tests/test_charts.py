@@ -98,3 +98,12 @@ def test_chart_builders_handle_empty_inputs(full_df: pd.DataFrame) -> None:
         chart_stayed_vs_left_dimensions(empty),
     ]
     assert all(isinstance(fig, go.Figure) for fig in figs)
+
+
+def test_overtime_wlb_heatmap_preserves_2x4_grid_on_filtered_slice(full_df: pd.DataFrame) -> None:
+    ot_only = full_df.loc[full_df["OverTime"] == "Yes"].copy()
+    fig = chart_overtime_wlb_heatmap(compute_overtime_wlb_matrix(ot_only))
+    trace = fig.data[0]
+    assert list(trace.y) == ["OverTime: No", "OverTime: Yes"]
+    assert list(trace.x) == ["WLB 1", "WLB 2", "WLB 3", "WLB 4"]
+    assert all(cell == "n=0" for cell in trace.text[0])

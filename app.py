@@ -141,7 +141,7 @@ def main() -> None:
             "Uploaded dataset contains unexpected categorical values. "
             "Check Tab 5 (Contextual Attrition & Data Audit) for full schema diagnostics."
         )
-    elif sum(report.imputed_values_by_col.values()) > 0:
+    if sum(report.imputed_values_by_col.values()) > 0:
         st.info(
             f"Imputed {sum(report.imputed_values_by_col.values())} missing value(s) during validation. "
             "See Tab 5 for column-level audit details."

@@ -62,11 +62,18 @@ def save_static_charts(df: pd.DataFrame) -> None:
     # Chart 1: Burnout Risk Matrix (OverTime x WorkLifeBalance -> Contextual Attrition %)
     matrix = compute_overtime_wlb_matrix(df)
     piv_attr = matrix.pivot(index="OverTime", columns="WorkLifeBalance", values="Contextual_Attrition_Pct")
-    piv_n = matrix.pivot(index="OverTime", columns="WorkLifeBalance", values="Headcount")
+    piv_n = matrix.pivot(index="OverTime", columns="WorkLifeBalance", values="Headcount").reindex(
+        index=piv_attr.index, columns=piv_attr.columns, fill_value=0
+    ).fillna(0)
     annot = piv_attr.copy().astype(object)
     for r in piv_attr.index:
         for c in piv_attr.columns:
-            annot.loc[r, c] = f"{piv_attr.loc[r, c]:.1f}%\n(n={int(piv_n.loc[r, c])})"
+            n_val = int(piv_n.loc[r, c]) if pd.notna(piv_n.loc[r, c]) else 0
+            a_val = piv_attr.loc[r, c]
+            if n_val == 0 or pd.isna(a_val):
+                annot.loc[r, c] = "n=0"
+            else:
+                annot.loc[r, c] = f"{float(a_val):.1f}%\n(n={n_val})"
 
     fig, ax = plt.subplots(figsize=(8.5, 4.2))
     sns.heatmap(
@@ -136,7 +143,7 @@ def save_static_charts(df: pd.DataFrame) -> None:
     for bar, attr in zip(bars, role_df["Contextual_Attrition_Pct"], strict=True):
         w = bar.get_width()
         ax1.text(w + 0.3, bar.get_y() + bar.get_height() / 2, f"{w:.1f}% burnout | {attr:.1f}% attr", va="center", fontsize=8.5)
-    ax1.set_xlim(0, max(role_df["High_Burnout_Pct"]) + 6.5)
+    ax1.set_xlim(0, max(role_df["High_Burnout_Pct"].tolist(), default=0.0) + 6.5)
     fig.tight_layout()
     fig.savefig(CHARTS_DIR / "03_jobrole_burnout_exposure.png", dpi=180, bbox_inches="tight")
     plt.close(fig)
@@ -148,14 +155,14 @@ def save_static_charts(df: pd.DataFrame) -> None:
     axes[0].bar(tier_df["Burnout_Risk_Level"].astype(str), tier_df["Headcount"], color=colors)
     for i, (cnt, eng) in enumerate(zip(tier_df["Headcount"], tier_df["Engagement_Index"], strict=True)):
         axes[0].text(i, cnt + 15, f"n={int(cnt)}\nEng {eng:.1f}", ha="center", fontsize=8.5)
-    axes[0].set_ylim(0, max(tier_df["Headcount"]) + 150)
+    axes[0].set_ylim(0, max(tier_df["Headcount"].tolist(), default=0.0) + 150)
     axes[0].set_title("Workforce Headcount by Burnout Tier", fontweight="bold")
     axes[0].set_ylabel("Employees")
 
     axes[1].bar(tier_df["Burnout_Risk_Level"].astype(str), tier_df["Contextual_Attrition_Pct"], color=colors)
     for i, pct in enumerate(tier_df["Contextual_Attrition_Pct"]):
         axes[1].text(i, pct + 1.0, f"{pct:.1f}%", ha="center", fontsize=9.5, fontweight="bold")
-    axes[1].set_ylim(0, max(tier_df["Contextual_Attrition_Pct"]) + 8)
+    axes[1].set_ylim(0, max(tier_df["Contextual_Attrition_Pct"].tolist(), default=0.0) + 8)
     axes[1].set_title("Contextual Attrition Rate by Burnout Tier", fontweight="bold")
     axes[1].set_ylabel("Attrition Rate (%)")
     fig.tight_layout()
@@ -177,7 +184,7 @@ def save_static_charts(df: pd.DataFrame) -> None:
     )
     axes[0].set_xticks(x_s)
     axes[0].set_xticklabels([f"{int(v)}\n(n={int(n)})" for v, n in zip(stress_df["Workload_Stress_Indicator"], stress_df["Headcount"], strict=True)], fontsize=8.5)
-    axes[0].set_ylim(0, max(stress_df["Contextual_Attrition_Pct"]) + 10)
+    axes[0].set_ylim(0, max(stress_df["Contextual_Attrition_Pct"].tolist(), default=0.0) + 10)
     axes[0].set_title("Workload Stress (0–100) vs. Attrition Gradient", fontweight="bold")
     axes[0].set_xlabel("Workload Stress Indicator (OverTime 60% + Travel 40%)")
     axes[0].set_ylabel("Contextual Attrition (%)")
@@ -191,7 +198,14 @@ def save_static_charts(df: pd.DataFrame) -> None:
     c_bars2 = axes[1].bar(x_c + w / 2, commute_df["High_Burnout_Pct"], width=w, color="#FBBF24", label="High Burnout Risk (%)")
     axes[1].set_xticks(x_c)
     axes[1].set_xticklabels([f"{lbl}\n(n={int(n)})" for lbl, n in zip(commute_df["Commute_Band"], commute_df["Headcount"], strict=True)], fontsize=8.5)
-    axes[1].set_ylim(0, max(commute_df["Contextual_Attrition_Pct"]) + 8)
+    axes[1].set_ylim(
+        0,
+        max(
+            [*commute_df["Contextual_Attrition_Pct"].tolist(), *commute_df["High_Burnout_Pct"].tolist()],
+            default=0.0,
+        )
+        + 8,
+    )
     axes[1].set_title("Commute Distance vs. Burnout & Attrition", fontweight="bold")
     axes[1].set_xlabel("Distance From Home Band")
     axes[1].set_ylabel("Share (%)")
@@ -222,10 +236,12 @@ def save_static_charts(df: pd.DataFrame) -> None:
         axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.9, f"{h:.1f}", ha="center", fontsize=8)
 
     x_m = np.arange(len(mgr_df))
-    m_b = axes[1].bar(x_m, mgr_df["Contextual_Attrition_Pct"], color=["#F87171", "#FBBF24", "#38BDF8", "#2DD4BF"])
+    mgr_palette = ["#F87171", "#FBBF24", "#38BDF8", "#2DD4BF"]
+    mgr_colors = [mgr_palette[i % len(mgr_palette)] for i in range(len(mgr_df))]
+    m_b = axes[1].bar(x_m, mgr_df["Contextual_Attrition_Pct"], color=mgr_colors)
     axes[1].set_xticks(x_m)
     axes[1].set_xticklabels([f"{lbl}\n(Eng {eng:.1f})" for lbl, eng in zip(mgr_df["Manager_Tenure_Band"], mgr_df["Engagement_Index"], strict=True)], fontsize=8.5)
-    axes[1].set_ylim(0, max(mgr_df["Contextual_Attrition_Pct"]) + 9)
+    axes[1].set_ylim(0, max(mgr_df["Contextual_Attrition_Pct"].tolist(), default=0.0) + 9)
     axes[1].set_title("Manager Tenure: New-Manager Transition Spike", fontweight="bold")
     axes[1].set_ylabel("Contextual Attrition (%)")
     for bar, n in zip(m_b, mgr_df["Headcount"], strict=True):

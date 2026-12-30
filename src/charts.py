@@ -257,12 +257,15 @@ def chart_overtime_wlb_heatmap(matrix_df: pd.DataFrame) -> go.Figure:
             "OverTime × Work-Life Balance Risk Matrix (Contextual Attrition %)",
             height=370,
         )
-    pivot_attr = matrix_df.pivot(
+    pivot_attr_raw = matrix_df.pivot(
         index="OverTime", columns="WorkLifeBalance", values="Contextual_Attrition_Pct"
     )
+    row_order = ["No", "Yes"] + [v for v in pivot_attr_raw.index.tolist() if v not in ("No", "Yes")]
+    col_order = [1, 2, 3, 4] + [v for v in pivot_attr_raw.columns.tolist() if v not in (1, 2, 3, 4)]
+    pivot_attr = pivot_attr_raw.reindex(index=row_order, columns=col_order)
     pivot_n = (
         matrix_df.pivot(index="OverTime", columns="WorkLifeBalance", values="Headcount")
-        .reindex(index=pivot_attr.index, columns=pivot_attr.columns, fill_value=0)
+        .reindex(index=row_order, columns=col_order, fill_value=0)
         .fillna(0)
     )
 
@@ -600,7 +603,7 @@ def chart_stagnation_diagnostics(
                 marker_color=PALETTE["teal"],
                 text=promo_df["Engagement_Index"].round(1),
                 textposition="inside",
-                insidetextanchor="end",
+                insidetextanchor="start",
                 textfont={"color": "#0E1117", "size": 10},
             ),
             secondary_y=False,
@@ -613,7 +616,7 @@ def chart_stagnation_diagnostics(
                 marker_color=PALETTE["purple"],
                 text=promo_df["Stability_Score"].round(1),
                 textposition="inside",
-                insidetextanchor="end",
+                insidetextanchor="start",
                 textfont={"color": "#0E1117", "size": 10},
             ),
             secondary_y=False,
@@ -796,6 +799,16 @@ def chart_secondary_context(
             ),
             secondary_y=False,
         )
+        stag_vals = income_df["Stagnation_Pct"].tolist()
+        attr_vals = income_df["Contextual_Attrition_Pct"].tolist()
+        stag_textpos = [
+            "top center" if s >= a else "bottom center"
+            for s, a in zip(stag_vals, attr_vals, strict=True)
+        ]
+        attr_textpos = [
+            "bottom center" if s >= a else "top center"
+            for s, a in zip(stag_vals, attr_vals, strict=True)
+        ]
         fig_inc.add_trace(
             go.Scatter(
                 x=x_inc,
@@ -803,7 +816,7 @@ def chart_secondary_context(
                 name="Career Stagnation (%)",
                 mode="lines+markers+text",
                 text=income_df["Stagnation_Pct"].round(1).astype(str) + "%",
-                textposition="top center",
+                textposition=stag_textpos,
                 line={"color": PALETTE["amber"], "width": 3},
             ),
             secondary_y=True,
@@ -815,7 +828,7 @@ def chart_secondary_context(
                 name="Contextual Attrition (%)",
                 mode="lines+markers+text",
                 text=income_df["Contextual_Attrition_Pct"].round(1).astype(str) + "%",
-                textposition="bottom center",
+                textposition=attr_textpos,
                 line={"color": PALETTE["red"], "width": 3},
             ),
             secondary_y=True,
