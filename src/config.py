@@ -137,6 +137,10 @@ TRAVEL_LABELS: dict[str, str] = {
 LOW_WLB_CUTOFF = 2
 DEFAULT_ENGAGEMENT_THRESHOLD = 45.0
 BURNOUT_RISK_ORDER = ["Low", "Medium", "High"]
+TRAVEL_ORDER = ["Non-Travel", "Travel Rarely", "Travel Frequently"]
+RATING_ORDER = ["1 (Low / Poor)", "2 (Moderate)", "3 (High)", "4 (Very High / Excellent)"]
+STAGNATION_ORDER = ["Non-Stagnant", "Stagnant"]
+ATTRITION_STATUS_ORDER = ["Stayed", "Left"]
 TENURE_BAND_LABELS = ["0-2 yrs", "3-5 yrs", "6-10 yrs", "11+ yrs"]
 COMMUTE_BAND_LABELS = ["Short (0-5)", "Medium (6-15)", "Long (16+)"]
 ROLE_TENURE_LABELS = ["0-1 yrs", "2-4 yrs", "5-7 yrs", "8+ yrs"]
@@ -161,23 +165,32 @@ PERFORMANCE_LABELS: dict[int, str] = {
 ALERT_TIER_P1 = "P1 - Critical (Burnout + Low Eng.)"
 ALERT_TIER_P2 = "P2 - High Priority"
 ALERT_TIER_P3 = "P3 - Preventive Watch"
+ALERT_TIER_ORDER = [ALERT_TIER_P1, ALERT_TIER_P2, ALERT_TIER_P3]
 
-# Palette aligned with Palo Alto Networks visual accents & high-contrast telemetry UI
+# WCAG 2.2 AA verified palette aligned with Palo Alto Networks visual accents
 PALETTE = {
-    "accent": "#FA582D",
-    "teal": "#2DD4BF",
-    "blue": "#38BDF8",
-    "amber": "#FBBF24",
-    "red": "#F87171",
-    "green": "#34D399",
-    "purple": "#A78BFA",
-    "muted": "#94A3B8",
+    "bg": "#0E1117",
     "surface": "#161B22",
     "border": "#30363D",
+    "text": "#F0F6FC",
+    "muted": "#94A3B8",
+    "teal": "#2DD4BF",
+    "amber": "#FBBF24",
+    "red": "#F87171",
+    "accent": "#FA582D",
+    "blue": "#38BDF8",
+    "purple": "#A78BFA",
+    "green": "#2DD4BF",
 }
 
 BURNOUT_COLORS = {
-    "Low": "#34D399",
+    "Low": "#2DD4BF",
     "Medium": "#FBBF24",
     "High": "#F87171",
 }
+
+HEATMAP_COLORSCALE: list[list[float | str]] = [
+    [0.0, "#1E3A5F"],
+    [0.45, "#FBBF24"],
+    [1.0, "#DC2626"],
+]

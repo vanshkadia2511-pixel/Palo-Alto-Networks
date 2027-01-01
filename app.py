@@ -25,38 +25,103 @@ st.set_page_config(
     page_title="Palo Alto Networks | Engagement & Burnout Diagnostics",
     page_icon="🛡️",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 CUSTOM_CSS = """
 <style>
-div[data-testid="stMetric"] {
-    background-color: #161B22;
-    border: 1px solid #30363D;
-    border-radius: 10px;
-    padding: 12px 10px;
-}
-[data-testid="stMetricLabel"],
-[data-testid="stMetricLabel"] * {
-    font-size: 0.74rem !important;
-    white-space: normal !important;
-    overflow: visible !important;
-    text-overflow: clip !important;
-    line-height: 1.25 !important;
-    max-width: none !important;
-}
-div[data-testid="stMetricValue"] {
-    font-size: 1.75rem !important;
-}
-div[data-testid="stMetricDelta"] {
-    font-size: 0.75rem !important;
-}
 .hero-banner {
     background: linear-gradient(120deg, rgba(250, 88, 45, 0.14), rgba(56, 189, 248, 0.10));
     border: 1px solid #30363D;
     border-radius: 12px;
-    padding: 16px 20px;
-    margin-bottom: 16px;
+    padding: 12px 18px;
+    margin-bottom: 10px;
+}
+.hero-title {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #F0F6FC;
+}
+.hero-subtitle {
+    margin: 4px 0 0 0;
+    font-size: 0.92rem;
+    line-height: 1.35;
+    color: #94A3B8;
+}
+.pan-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
+    gap: 12px;
+    margin: 6px 0 12px 0;
+}
+.pan-kpi-card {
+    background-color: #161B22;
+    border: 1px solid #30363D;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 100%;
+    box-sizing: border-box;
+}
+.pan-kpi-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+}
+.pan-kpi-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #94A3B8;
+}
+.pan-kpi-info {
+    font-size: 0.75rem;
+    line-height: 1;
+    color: #94A3B8;
+    border: 1px solid #30363D;
+    border-radius: 999px;
+    padding: 2px 6px;
+    flex-shrink: 0;
+    cursor: help;
+}
+.pan-kpi-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #F0F6FC;
+}
+.pan-kpi-sublabel {
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: #94A3B8;
+}
+@media (max-width: 768px) {
+    html, body, [data-testid="stAppViewContainer"] {
+        font-size: 14px;
+    }
+    .pan-kpi-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .pan-kpi-label,
+    .pan-kpi-sublabel {
+        font-size: 13px !important;
+    }
+    .hero-title {
+        font-size: 1.15rem;
+    }
+    button,
+    [role="tab"],
+    [data-baseweb="tab"],
+    [data-testid="stExpander"] summary,
+    [data-testid="stSidebar"] [data-testid="stRadio"] label {
+        min-height: 44px !important;
+    }
 }
 </style>
 """
@@ -86,24 +151,26 @@ def main() -> None:
     """Render sidebar filters, KPI header, and all diagnostic dashboard modules."""
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
     st.markdown(
-        """
-        <div class="hero-banner">
-            <h2 style="margin:0;">🛡️ Palo Alto Networks — Preventive Employee Experience Diagnostics</h2>
-            <p style="margin:6px 0 0 0; color:#94A3B8;">
-                Early-warning visibility into workforce engagement, satisfaction stability, overtime strain, and burnout risk.
-            </p>
-        </div>
-        """,
+        '<div class="hero-banner">'
+        '<h2 class="hero-title">Palo Alto Networks · Employee Experience Diagnostics</h2>'
+        '<p class="hero-subtitle">'
+        "Preventive visibility into workforce engagement, satisfaction stability, overtime strain, and burnout risk."
+        "</p></div>",
         unsafe_allow_html=True,
     )
 
     with st.sidebar:
         st.header("Diagnostic Filters")
-        uploaded = st.file_uploader(
-            "Optional: Upload HR CSV Snapshot",
-            type=["csv"],
-            help="Defaults to Palo Alto Networks.csv if omitted.",
-        )
+        primary_slot = st.container()
+        expander_slot = st.container()
+        with expander_slot:
+            dept_role_expander_slot = st.container()
+            with st.expander("Upload HR CSV (Max 10 MB)", expanded=False):
+                uploaded = st.file_uploader(
+                    "Optional: Upload HR CSV Snapshot",
+                    type=["csv"],
+                    help="Defaults to Palo Alto Networks.csv if omitted.",
+                )
 
     try:
         raw_bytes = uploaded.getvalue() if uploaded is not None else None
@@ -171,35 +238,7 @@ def main() -> None:
     if "tenure_range" not in st.session_state:
         st.session_state["tenure_range"] = (min_tenure, max_tenure)
 
-    with st.sidebar:
-        selected_depts = st.multiselect(
-            "Department",
-            options=all_depts,
-            key="selected_depts",
-        )
-
-        available_roles = sorted(
-            df.loc[df["Department"].isin(selected_depts), "JobRole"].dropna().unique().tolist()
-        )
-        prev_depts = st.session_state.get("_prev_depts")
-        if "selected_roles" not in st.session_state:
-            st.session_state["selected_roles"] = available_roles
-            st.session_state["_prev_depts"] = list(selected_depts)
-        elif prev_depts != selected_depts:
-            added_depts = set(selected_depts) - set(prev_depts or [])
-            added_roles = set(
-                df.loc[df["Department"].isin(added_depts), "JobRole"].dropna().unique().tolist()
-            )
-            kept_roles = [r for r in st.session_state["selected_roles"] if r in available_roles]
-            st.session_state["selected_roles"] = sorted(set(kept_roles) | added_roles) or available_roles
-            st.session_state["_prev_depts"] = list(selected_depts)
-
-        selected_roles = st.multiselect(
-            "Job Role",
-            options=available_roles,
-            key="selected_roles",
-        )
-
+    with primary_slot:
         overtime_mode = st.radio(
             "Overtime Filter",
             options=["All", "Yes (Overtime Only)", "No (Non-Overtime Only)"],
@@ -237,6 +276,35 @@ def main() -> None:
             width="stretch",
         )
 
+    with dept_role_expander_slot, st.expander("Department & Job Role", expanded=False):
+        selected_depts = st.multiselect(
+            "Department",
+            options=all_depts,
+            key="selected_depts",
+        )
+
+        available_roles = sorted(
+            df.loc[df["Department"].isin(selected_depts), "JobRole"].dropna().unique().tolist()
+        )
+        prev_depts = st.session_state.get("_prev_depts")
+        if "selected_roles" not in st.session_state:
+            st.session_state["selected_roles"] = available_roles
+            st.session_state["_prev_depts"] = list(selected_depts)
+        elif prev_depts != selected_depts:
+            added_depts = set(selected_depts) - set(prev_depts or [])
+            added_roles = set(
+                df.loc[df["Department"].isin(added_depts), "JobRole"].dropna().unique().tolist()
+            )
+            kept_roles = [r for r in st.session_state["selected_roles"] if r in available_roles]
+            st.session_state["selected_roles"] = sorted(set(kept_roles) | added_roles) or available_roles
+            st.session_state["_prev_depts"] = list(selected_depts)
+
+        selected_roles = st.multiselect(
+            "Job Role",
+            options=available_roles,
+            key="selected_roles",
+        )
+
     mask = (
         df["Department"].isin(selected_depts)
         & df["JobRole"].isin(selected_roles)
@@ -249,7 +317,16 @@ def main() -> None:
 
     filtered_df = df.loc[mask].copy()
     if filtered_df.empty:
-        st.warning("No employee records match the active filter combination. Adjust or reset filters in the sidebar.")
+        st.warning(
+            "No employee records match the active filter combination. "
+            "Click Reset Filters in the sidebar or below to restore the full cohort."
+        )
+        st.button(
+            "Reset Filters",
+            key="empty_state_reset",
+            on_click=_reset_filters,
+            args=(all_depts, min_tenure, max_tenure),
+        )
         st.stop()
 
     kpis = compute_kpis(filtered_df, engagement_threshold=engagement_threshold)

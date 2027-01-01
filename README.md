@@ -4,7 +4,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50%2B-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![Tests](https://img.shields.io/badge/pytest-28%20passed-34D399)](#testing-and-quality)
+[![Tests](https://img.shields.io/badge/pytest-37%20passed-34D399)](#testing-and-quality)
 [![Ruff](https://img.shields.io/badge/lint-ruff%20passing-34D399)](#testing-and-quality)
 [![pip-audit](https://img.shields.io/badge/security-1%20waived%20CVE-FBBF24)](#testing-and-quality)
 
@@ -32,19 +32,27 @@ An interactive **Streamlit Diagnostic Application**, **Research Paper**, and **G
 
 ## Live Dashboard Preview
 
-*(Captured directly from the live running Streamlit app in headless Chrome at `1440×960`, dark theme, via `scripts/verify_live_browser.py` (`Exit 0`) across all 5 diagnostic tabs + active OverTime filter with zero console/JS/HTTP errors, `10MB per file • CSV` upload limit displayed, Tab 5 per-dimension Mann-Whitney U table rendered, and resolved `Promotion Lag` / `Income Quartiles` label spacing.)*
+*(Captured directly from the live running Streamlit app in headless Chrome at `1440×960` desktop and `390×844` mobile, dark theme, via `scripts/verify_live_browser.py` (`Exit 0`) with zero console/JS/HTTP errors, custom KPI cards (zero misleading arrows), WCAG 2.2 AA palette & heatmap labels, `st.segmented_control` sub-views, `st.column_config` business tables, and `10MB per file • CSV` upload limit inside collapsed sidebar expanders.)*
 
-| Engagement Overview (`n = 1,470`) | Burnout & Workload Risk Dashboard |
+| Engagement Overview (`n = 1,470`) | Burnout — Overtime & Stress |
 |---|---|
-| ![Engagement Overview Live Dashboard](assets/screenshots/01_engagement_overview.png) | ![Burnout Risk Dashboard](assets/screenshots/02_burnout_workload_dashboard.png) |
+| ![Engagement Overview Live Dashboard](assets/screenshots/01_engagement_overview.png) | ![Burnout Overtime and Stress](assets/screenshots/02_burnout_overtime_stress.png) |
 
-| Role, Career Stage & Secondary Context | Manager Action Panel & Priority Triage |
+| Burnout — Travel & Commute | Roles & Seniority |
 |---|---|
-| ![Career Stage and Context](assets/screenshots/03_career_stage_and_context.png) | ![Manager Action Panel](assets/screenshots/04_manager_action_panel.png) |
+| ![Burnout Travel and Commute](assets/screenshots/02b_burnout_travel_commute.png) | ![Roles and Seniority](assets/screenshots/03_career_roles_seniority.png) |
 
-| Contextual Attrition & Data Audit | Interactive OverTime Filter Active (`n = 416`) |
+| Promotion & Stagnation | Manager, Training & Pay Context |
 |---|---|
-| ![Contextual Attrition and Audit](assets/screenshots/05_contextual_audit.png) | ![OverTime Filter Live Dashboard](assets/screenshots/06_overtime_filter_active.png) |
+| ![Promotion and Stagnation](assets/screenshots/03b_career_promotion_stagnation.png) | ![Manager Training and Pay](assets/screenshots/03c_career_manager_training_pay.png) |
+
+| Manager Action Panel & Priority Triage | Contextual Attrition & Data Audit |
+|---|---|
+| ![Manager Action Panel](assets/screenshots/04_manager_action_panel.png) | ![Contextual Attrition and Audit](assets/screenshots/05_contextual_audit.png) |
+
+| Interactive OverTime Filter Active (`n = 416`) | Mobile Overview (`390×844`, non-blocking sidebar) |
+|---|---|
+| ![OverTime Filter Live Dashboard](assets/screenshots/06_overtime_filter_active.png) | ![Mobile Overview](assets/screenshots/mobile_01_overview.png) |
 
 ---
 
@@ -180,13 +188,17 @@ Palo Alto Networks/
 │   │   ├── 04_burnout_tiers_and_attrition.png
 │   │   ├── 05_workload_stress_and_commute.png
 │   │   └── 06_career_stagnation_and_manager_tenure.png
-│   ├── screenshots/                                   # Verified live Chrome screenshots (Tabs 1-5 + filter)
+│   ├── screenshots/                                   # Live Chrome desktop (1440×960) & mobile (390×844) captures
 │   │   ├── 01_engagement_overview.png
-│   │   ├── 02_burnout_workload_dashboard.png
-│   │   ├── 03_career_stage_and_context.png
+│   │   ├── 02_burnout_overtime_stress.png
+│   │   ├── 02b_burnout_travel_commute.png
+│   │   ├── 03_career_roles_seniority.png
+│   │   ├── 03b_career_promotion_stagnation.png
+│   │   ├── 03c_career_manager_training_pay.png
 │   │   ├── 04_manager_action_panel.png
 │   │   ├── 05_contextual_audit.png
-│   │   └── 06_overtime_filter_active.png
+│   │   ├── 06_overtime_filter_active.png
+│   │   └── mobile_01..05_*.png                        # Stacked mobile KPI viewport captures
 │   └── verified_metrics_summary.json                  # Exact computed stats backing all docs
 ├── docs/
 │   ├── AUDIT_REPORT.md                                # Quality, security, data & readiness audit
@@ -266,10 +278,11 @@ pytest tests -v
 ```
 
 - **Observed Lint Output (`VERIFIED`):** `ruff check src app.py tests scripts` → `All checks passed!` (`Exit 0`).
-- **Observed Test Output (`VERIFIED`):** `pytest tests -v` → **`28 passed in 39.49s` (`Exit 0`)** (`tests/test_data_loader.py`: 11, `tests/test_metrics.py`: 10 including CSV export sanitization and unexpected-category `OverTime` label handling, `tests/test_charts.py`: 3 including `2×4` heatmap slice guard, `tests/test_app_smoke.py`: 4 including Tab 5 dimension stats table and simultaneous warning + imputation banners).
+- **Observed Test Output (`VERIFIED`):** `pytest tests -v` → **`37 passed in 37.47s` (`Exit 0`)** (`tests/test_data_loader.py`: 11, `tests/test_metrics.py`: 10 including CSV export sanitization and unexpected-category `OverTime` label handling, `tests/test_charts.py`: 11 including WCAG 2.2 AA contrast, monotonic travel order, unified legends, donut borders, heatmap cells, and dual-axis non-overlap checks, `tests/test_app_smoke.py`: 5 including KPI reconciliation to `assets/verified_metrics_summary.json` and `st.segmented_control` sub-view switching).
+- **WCAG 2.2 AA Contrast Audit (`VERIFIED`):** `python -m tests.test_charts` → **`PASS (>= 4.5:1 text, >= 3.0:1 UI)` (`Exit 0`)** across all `PALETTE`, `BURNOUT_COLORS`, and `OverTime × WLB` heatmap cells (lowest cell contrast `4.83:1`: `#FFFFFF` on `#DC2626`).
 - **Dependency Security Audit (`VERIFIED`):** Unfiltered `pip-audit -r requirements.txt` reports `1` unpatched transitive CVE: `pillow 13.0.0` `CVE-2026-137940` / `GHSA-rr9w-vmjp-9cg9` (`MODERATE`, `CVSS 4.0`, `CWE-190` in `PIL.ImageMath`; no PyPI release `> 13.0.0` yet; upstream fix merged in `python-pillow/Pillow#10641`; zero `ImageMath` references in project code, `streamlit`, or `matplotlib`). Scoped `pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940` returns **`No known vulnerabilities found, 1 ignored` (`Exit 0`)**. See [`docs/AUDIT_REPORT.md`](docs/AUDIT_REPORT.md) for full waiver details.
-- **Live Browser Verification (`VERIFIED`):** `python scripts/verify_live_browser.py` (`Exit 0`, headless Chrome CDP `1440×960`) verified initial render, all 5 diagnostic tabs (`9+18+30+6+3` Plotly SVGs across all 22 charts), Tab 3 demographic/education/performance expander tables, Tab 4 `Download Action Roster (CSV)` file export (`552` rows, all `PAN-*` de-identified IDs), Tab 5 per-dimension Mann-Whitney U table, live `OverTime = Yes` filter (`59.5 / 100`, `71.2 / 100`) + `Reset Filters` (`57.4 / 100`), simultaneous invalid-categorical + imputation banners on edge-case CSV upload (clearing back to `1,470`), invalid-schema CSV graceful error banner (clearing back to `1,470`), zero console/JS/HTTP errors, and refreshed screenshots `01`–`06`.
-- **CI Workflow (`.github/workflows/ci.yml`):** Configured to run `ruff`, `pytest tests -v`, and scoped `pip-audit` on pushes/PRs to `main` (`UNVERIFIED` remotely until committed and pushed).
+- **Live Browser Verification (`VERIFIED`):** `python scripts/verify_live_browser.py` (`Exit 0`, headless Chrome CDP `1440×960` desktop + `390×844` mobile) verified custom KPI cards (zero arrows), collapsed sidebar expanders above the fold, `st.segmented_control` sub-views in Tabs 2 & 3, `st.column_config` tables with zero horizontal clipping at `1440×960`, Tab 4 `Download Action Roster (CSV)` export (`552` rows, all `PAN-*` de-identified IDs), Tab 5 per-dimension Mann-Whitney U table, live `OverTime = Yes` filter (`59.5 / 100`, `71.2 / 100`) + `Reset Filters` (`57.4 / 100`), simultaneous invalid-categorical + imputation banners on edge-case CSV upload, invalid-schema recovery, zero console/JS/HTTP errors, and refreshed desktop + mobile screenshots. *(Note: `mobile_02`–`mobile_05` captures show the stacked KPI viewport above the tab bar; below-the-fold mobile chart/table stacking was not individually captured.)*
+- **CI Workflow (`.github/workflows/ci.yml`):** Verified green on GitHub Actions at commit `d160fb0` ([Run `52759542055`](https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks/actions/runs/52759542055): `ruff` pass, `28 passed` pre-UX-redesign, scoped `pip-audit` pass). Will re-run automatically on push of the UX/UI redesign commit.
 
 ---
 

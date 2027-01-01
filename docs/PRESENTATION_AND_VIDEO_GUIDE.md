@@ -90,11 +90,11 @@ flowchart LR
 
 | Deliverable / Requirement | Status | Evidence | Remaining User Action |
 |---|---|---|---|
-| Analytical Methodology (Steps 1–6) & 5 KPIs | `IMPLEMENTED & TESTED` | `src/data_loader.py` (`tests/test_data_loader.py`: `11/11` pass), `src/metrics.py` (`tests/test_metrics.py`: `10/10` pass), `tests/test_charts.py` (`3/3` pass) | None |
-| Streamlit Live Analytics Dashboard (4 Modules + Audit Tab + Filters) | `IMPLEMENTED & TESTED` | `app.py`, `src/dashboard_sections.py`, `tests/test_app_smoke.py` (`4/4` pass), `ruff` `All checks passed!`, `scripts/verify_live_browser.py` (`Exit 0`, `0` console/JS/HTTP errors, refreshed `assets/screenshots/01`–`06`), `.github/workflows/ci.yml` (remote run `UNVERIFIED`) | Deploy to Streamlit Community Cloud if public URL required (`[NEEDS INPUT]`); monitor Pillow `> 13.0.0` for `CVE-2026-137940` |
+| Analytical Methodology (Steps 1–6) & 5 KPIs | `IMPLEMENTED & TESTED` | `src/data_loader.py` (`11/11` pass), `src/metrics.py` (`10/10` pass), `src/charts.py` (`11/11` incl. WCAG 2.2 AA contrast pass) | None |
+| Streamlit Live Analytics Dashboard (4 Modules + Audit Tab + Sub-Views + Filters) | `IMPLEMENTED & TESTED` | `app.py`, `src/dashboard_sections.py`, `tests/test_app_smoke.py` (`5/5` pass), `ruff` `All checks passed!`, `scripts/verify_live_browser.py` (`Exit 0`, desktop `1440×960` + mobile `390×844`, `0` console/JS/HTTP errors, custom KPI cards, `st.segmented_control` sub-views, `st.column_config` tables), `.github/workflows/ci.yml` (passed on `d160fb0` run `52759542055`) | Deploy to Streamlit Community Cloud if public URL required (`[NEEDS INPUT]`); monitor Pillow `> 13.0.0` for `CVE-2026-137940` |
 | Research Paper (EDA, insights, recommendations) | `IMPLEMENTED` | `docs/RESEARCH_PAPER.md` + `assets/charts/*.png` + regenerated `assets/verified_metrics_summary.json` | Export to PDF/DOCX if portal requires file upload |
 | Executive Summary for Government Stakeholders | `IMPLEMENTED` | `docs/EXECUTIVE_SUMMARY_GOVERNMENT_STAKEHOLDERS.md` | Review & export if PDF required |
-| Professional GitHub `README.md` | `IMPLEMENTED` | `README.md` (updated & link/anchor-verified) | Set `.git/config` `user.email` (`[NEEDS INPUT]`) and push changes to `origin/main` |
+| Professional GitHub `README.md` | `IMPLEMENTED` | `README.md` (updated for Phases 1–5 UX/UI redesign, `37 passed` & link/anchor-verified) | Push latest UX/UI commit to `origin/main` |
 | Part A Demo Video + Part B Feedback Video (Unified Mentor) | `READY TO RECORD` | Timed script & cue cards below | Record Part A screen+cam demo & genuine Part B reflection video |
 
 ---
@@ -212,7 +212,7 @@ flowchart LR
 - **Card 2 (KPIs):** Engagement `57.4` | Burnout `34.8` (`8.6%` High Risk) | WLB `2.76` | Stability `45.3` | Stress `38.7`.
 - **Card 3 (Centerpiece Insight):** High Burnout Eng = `60.1`, Attrition = `33.3%` (`45.5%` at `WLB=1`) vs Low Risk `9.1%`! Workload Stress `0 -> 100` climbs `4.3% -> 41.9%`!
 - **Card 4 (Hotspots, Context & Action):** Research Scientists (`11.0%` burnout) | Research Directors (`55.5` eng, silent) | Promo Lag `5+y` (`43.3` stability) | New Mgr `0y` (`32.3%` attr) | Threshold slider + hotspot charts + CSV export.
-- **Card 5 (Validation & Integrity):** `p = 5.84e-10` (`RelationshipSat` NS at `p = 0.102`) | Zero PII (`PAN-0001`) | Benchmark schema caveat | `28/28 pytest` + `ruff` + live Chrome CDP pass (`1` waived transitive Pillow CVE).
+- **Card 5 (Validation & Integrity):** `p = 5.84e-10` (`RelationshipSat` NS at `p = 0.102`) | Zero PII (`PAN-0001`) | Benchmark schema caveat | `37/37 pytest` + `ruff` + WCAG 2.2 AA + live Chrome desktop/mobile pass (`1` waived transitive Pillow CVE).
 
 ---
 
