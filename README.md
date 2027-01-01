@@ -3,7 +3,7 @@
 > **Shifting People Analytics from Reactive Attrition Tracking to Preventive Employee Experience Diagnostics.**
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.50%2B-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Live%20Demo-FF4B4B?logo=streamlit&logoColor=white)](https://palo-alto-networks-f2nhhdwf3vgiqqqgbfugxz.streamlit.app/)
 [![Tests](https://img.shields.io/badge/pytest-37%20passed-34D399)](#testing-and-quality)
 [![Ruff](https://img.shields.io/badge/lint-ruff%20passing-34D399)](#testing-and-quality)
 [![pip-audit](https://img.shields.io/badge/security-1%20waived%20CVE-FBBF24)](#testing-and-quality)
@@ -282,7 +282,7 @@ pytest tests -v
 - **WCAG 2.2 AA Contrast Audit (`VERIFIED`):** `python -m tests.test_charts` → **`PASS (>= 4.5:1 text, >= 3.0:1 UI)` (`Exit 0`)** across all `PALETTE`, `BURNOUT_COLORS`, and `OverTime × WLB` heatmap cells (lowest cell contrast `4.83:1`: `#FFFFFF` on `#DC2626`).
 - **Dependency Security Audit (`VERIFIED`):** Unfiltered `pip-audit -r requirements.txt` reports `1` unpatched transitive CVE: `pillow 13.0.0` `CVE-2026-137940` / `GHSA-rr9w-vmjp-9cg9` (`MODERATE`, `CVSS 4.0`, `CWE-190` in `PIL.ImageMath`; no PyPI release `> 13.0.0` yet; upstream fix merged in `python-pillow/Pillow#10641`; zero `ImageMath` references in project code, `streamlit`, or `matplotlib`). Scoped `pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940` returns **`No known vulnerabilities found, 1 ignored` (`Exit 0`)**. See [`docs/AUDIT_REPORT.md`](docs/AUDIT_REPORT.md) for full waiver details.
 - **Live Browser Verification (`VERIFIED`):** `python scripts/verify_live_browser.py` (`Exit 0`, headless Chrome CDP `1440×960` desktop + `390×844` mobile) verified custom KPI cards (zero arrows), collapsed sidebar expanders above the fold, `st.segmented_control` sub-views in Tabs 2 & 3, `st.column_config` tables with zero horizontal clipping at `1440×960`, Tab 4 `Download Action Roster (CSV)` export (`552` rows, all `PAN-*` de-identified IDs), Tab 5 per-dimension Mann-Whitney U table, live `OverTime = Yes` filter (`59.5 / 100`, `71.2 / 100`) + `Reset Filters` (`57.4 / 100`), simultaneous invalid-categorical + imputation banners on edge-case CSV upload, invalid-schema recovery, zero console/JS/HTTP errors, and refreshed desktop + mobile screenshots. *(Note: `mobile_02`–`mobile_05` captures show the stacked KPI viewport above the tab bar; below-the-fold mobile chart/table stacking was not individually captured.)*
-- **CI Workflow (`.github/workflows/ci.yml`):** Verified green on GitHub Actions at commit `d160fb0` ([Run `52759542055`](https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks/actions/runs/52759542055): `ruff` pass, `28 passed` pre-UX-redesign, scoped `pip-audit` pass). Will re-run automatically on push of the UX/UI redesign commit.
+- **CI Workflow (`.github/workflows/ci.yml`):** Verified green on GitHub Actions at commit `b0c0975` ([Run `53117242852`](https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks/actions/runs/53117242852): `ruff` pass, `37 passed in 19.97s`, scoped `pip-audit` pass).
 
 ---
 
@@ -307,7 +307,7 @@ pytest tests -v
   - **CSV Formula-Injection Mitigation (`CWE-1236`):** `_sanitize_csv_for_export()` in [`src/dashboard_sections.py`](src/dashboard_sections.py) prefixes string and categorical cell values starting with `=`, `+`, `-`, `@`, `\t`, `\r`, `\n` (or whitespace followed by `=`, `+`, `-`, `@`) with a leading `'`.
   - **Upload Limit & Telemetry:** [`.streamlit/config.toml`](.streamlit/config.toml) sets `maxUploadSize = 10` MB for optional CSV uploads and `gatherUsageStats = false`.
   - **Ethical Use:** Historical `Attrition` is used solely for contextual validation (Step 6)—never for automated disciplinary scoring or predictive termination profiling.
-- **Repository & Deployment:** GitHub Repository: https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks (`origin = https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git`; `main == origin/main` at `f345498` prior to Phase 2 edits; live remote HTTP reachability not checked) | Streamlit Community Cloud URL: `[NEEDS INPUT]` (if external hosting is required for final submission).
+- **Repository & Deployment:** GitHub Repository: https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks (CI Run [`53117242852`](https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks/actions/runs/53117242852) passing on `b0c0975`) | **Live Dashboard:** https://palo-alto-networks-f2nhhdwf3vgiqqqgbfugxz.streamlit.app/ (`HTTP 200 OK`, verified via headless Chrome render showing the redesigned `b0c0975` UI & `57.4 / 100` KPI baseline).
 
 ---
 

@@ -10,7 +10,7 @@
 
 The project is **architecturally clean, lint-verified, test-verified, and live-browser verified** across core ingestion, normalization, KPI computation, all 22 Plotly charts, statistical hypothesis testing (including per-dimension Mann-Whitney U tests), secondary workforce context dimensions, and interactive dashboard filtering. During build, boost/recheck, and Mode B (P0+P1+P2) cycles, Streamlit `use_container_width` deprecations (`width="stretch"`), Plotly title/legend and dual-axis label overlaps caught in live Chrome screenshots, `DistanceFromHome == 0` / constant-income `qcut` boundary risks, external citation inaccuracies (`ISC2`/`Gartner`), missing Module 2/3/4 visuals, the corrupted `.venv`, failing `pytest`/`ruff` checks, stale JSON artifacts, and live-browser pipe handling were systematically resolved.
 
-**Current Readiness Status:** Verified for local execution, stakeholder review, and portfolio/submission delivery after the Phases 1–5 UX/UI redesign and Mode F Recheck (`37 / 37` tests passing, `ruff check` `All checks passed!`, `python -m tests.test_charts` WCAG 2.2 AA `PASS`, backend formulas/CSV/JSON untouched, and live headless Chrome CDP audit `Exit 0` across desktop `1440×960` and mobile `390×844` with zero console/JS/HTTP errors, custom KPI cards with zero misleading arrows, `st.segmented_control` sub-views, `st.column_config` tables, `552`-row de-identified `PAN-*` CSV export, and refreshed desktop + mobile screenshots). Transitive dependency `pillow 13.0.0` (`CVE-2026-137940` / `GHSA-rr9w-vmjp-9cg9`, `MODERATE`, `CWE-190` in `PIL.ImageMath`; no PyPI release `> 13.0.0` yet) carries a documented scoped waiver. GitHub remote `https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git` uses verified noreply email `273511776+vanshkadia2511-pixel@users.noreply.github.com` (`d160fb0` CI run `52759542055` passed); public Streamlit Community Cloud URL remains `[NEEDS INPUT]`.
+**Current Readiness Status:** Verified for local execution, live cloud deployment, stakeholder review, and portfolio/submission delivery after the Phases 1–5 UX/UI redesign and Mode F Recheck (`37 / 37` tests passing, `ruff check` `All checks passed!`, `python -m tests.test_charts` WCAG 2.2 AA `PASS`, backend formulas/CSV/JSON untouched, and live headless Chrome CDP audit `Exit 0` across desktop `1440×960` and mobile `390×844` with zero console/JS/HTTP errors, custom KPI cards with zero misleading arrows, `st.segmented_control` sub-views, `st.column_config` tables, `552`-row de-identified `PAN-*` CSV export, and refreshed desktop + mobile screenshots). Transitive dependency `pillow 13.0.0` (`CVE-2026-137940` / `GHSA-rr9w-vmjp-9cg9`, `MODERATE`, `CWE-190` in `PIL.ImageMath`; no PyPI release `> 13.0.0` yet) carries a documented scoped waiver. GitHub remote `https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git` uses verified noreply email `273511776+vanshkadia2511-pixel@users.noreply.github.com` (`b0c0975` CI run `53117242852` passed); live Streamlit Community Cloud deployment verified at https://palo-alto-networks-f2nhhdwf3vgiqqqgbfugxz.streamlit.app/ (`HTTP 200`, headless Chrome rendered latest redesigned UI & KPIs).
 
 ---
 
@@ -42,7 +42,7 @@ The project is **architecturally clean, lint-verified, test-verified, and live-b
 ## 4. Critical Problems
 
 - **Confirmed P0 Bugs Remaining:** `0` confirmed in code, analytics, or live UI layout/interaction flows.
-- **Remaining External / Deployment Items (`MISSING` / `[NEEDS INPUT]`):** GitHub noreply email (`273511776+vanshkadia2511-pixel@users.noreply.github.com`) is configured locally and pushed (`d160fb0`, CI run `52759542055` passed). Public Streamlit Community Cloud hosting URL remains `[NEEDS INPUT]`.
+- **Remaining External / Deployment Items:** None required for deployment — GitHub noreply email (`273511776+vanshkadia2511-pixel@users.noreply.github.com`) is configured locally (`b0c0975`, CI run `53117242852` passed), and Streamlit Community Cloud is live and verified at https://palo-alto-networks-f2nhhdwf3vgiqqqgbfugxz.streamlit.app/. Tracked upstream advisory: `pillow 13.0.0` `CVE-2026-137940` (scoped waiver active until Pillow `> 13.0.0` ships on PyPI).
 
 ---
 
@@ -50,7 +50,7 @@ The project is **architecturally clean, lint-verified, test-verified, and live-b
 
 1. **Data Provenance Constraint:** `Palo Alto Networks.csv` mirrors a standard 1,470-record HR benchmark schema (`Laboratory Technician`, `Healthcare Representative`) with `PerformanceRating` restricted to `{3, 4}`. Disclosed transparently in all reports.
 2. **Cross-Sectional Limitation:** Without longitudinal `Wave_Date` or `Employee_UUID` keys, individual engagement trajectories over time cannot yet be tracked.
-3. **Public Deployment & Git Identity:** Local Git remote `origin` is configured to `https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git` (`main == origin/main` at `f345498` prior to Phase 2 edits; live remote HTTP reachability not checked). `.git/config` `user.email` placeholder and Streamlit Community Cloud deployment URL remain `[NEEDS INPUT]`.
+3. **Live Deployment & Git Identity (`RESOLVED`):** GitHub noreply attribution is configured and pushed (`b0c0975`, CI run `53117242852` passed), and public Streamlit Community Cloud hosting is live at https://palo-alto-networks-f2nhhdwf3vgiqqqgbfugxz.streamlit.app/ (`HTTP 200 OK`, redesigned UI rendered in headless Chrome).
 
 ---
 
@@ -127,7 +127,7 @@ The project is **architecturally clean, lint-verified, test-verified, and live-b
 | Improvement | Category | Business Benefit | Technical Requirement | Complexity / Cost | Priority |
 |---|---|---|---|---|---|
 | Calibrate role taxonomy & survey waves to internal HRIS | Recommended | Replaces benchmark roles with real security org structure | Quarterly longitudinal CSV export with anonymized employee hash | Medium / Free | **P1** |
-| Configure `git user.email`, push Phase 2 edits & deploy Streamlit Cloud | Release | Enables clean commit attribution and live stakeholder URL sharing | Set `user.email` (`[NEEDS INPUT]`), push `main` to `origin` (`https://github.com/vanshkadia2511-pixel/Palo-Alto-Networks.git`), connect Streamlit Community Cloud (`[NEEDS INPUT]`) | Trivial / Free | **P1** |
+| Configure `git user.email`, push edits & deploy Streamlit Cloud | Release | Clean commit attribution and live stakeholder URL sharing | **Complete:** noreply email set, `b0c0975` pushed (CI `53117242852` passed), live at https://palo-alto-networks-f2nhhdwf3vgiqqqgbfugxz.streamlit.app/ | Trivial / Free | **Done** |
 | Add `pip-audit` & GitHub Actions CI workflow | Recommended | Automated lint, test, and CVE gate on every PR | `.github/workflows/ci.yml` | Low / Free | **P2** |
 | Optional multi-wave longitudinal trend tab | Optional | Track whether HR interventions lower Burnout Risk quarter-over-quarter | Timestamped survey column (`Survey_Quarter`) | Medium / Free | **P2** |
 | Department-level aggregate authentication / RBAC | Future Dev | Restricts row-level action rosters to authorized HRBPs | SSO / Streamlit OAuth or cloud deployment auth | Medium-High | **P3** |
@@ -137,7 +137,7 @@ The project is **architecturally clean, lint-verified, test-verified, and live-b
 ## 13. Implementation Roadmap
 
 - **P0 (Complete):** Core data validation, 5 KPIs, all 4 core Streamlit modules + charts/triage + filters, secondary context dimensions, zero deprecation warnings, unit/chart/`AppTest` checks, lint pass, live 5-tab Chromium verification + screenshots, research & government docs.
-- **P1 (Immediate User Finish):** Configure `.git/config` `user.email` (`[NEEDS INPUT]`), recreate `.venv` after folder rename if broken, re-run `ruff`/`pytest`/verification scripts, push Phase 2 edits to `origin/main`, deploy to Streamlit Community Cloud (if public URL required), and record Part A demo + Part B feedback videos.
+- **P1 (Optional Polish / Tracking):** Monitor PyPI for Pillow `> 13.0.0` to remove the `CVE-2026-137940` waiver, and record Part A demo + Part B feedback videos. *(Git attribution, CI `53117242852`, and Streamlit Cloud deployment are all complete and verified.)*
 - **P2 (Next Iteration):** Add GitHub Actions CI (`pytest` + `ruff`) and ingest multi-quarter survey exports when longitudinal data becomes available.
 
 ---
@@ -156,4 +156,4 @@ The project is **architecturally clean, lint-verified, test-verified, and live-b
 | User Experience | `9.5 / 10` | Phases 1–5 UX/UI redesign verified: zero fake arrows, collapsed sidebar expanders above fold, `st.segmented_control` sub-views (`<= 4` visuals), WCAG 2.2 AA semantic palette & heatmap (`>= 4.83:1`), `st.column_config` tables with zero clipping at `1440×960`, non-blocking mobile layout (`390×844`) |
 | Maintainability | `9.5 / 10` | Healthy workspace `.venv` (`pip check` clean), GitHub Actions CI (`ci.yml`), reproducible scripts, `pyproject.toml`, and `37`-test suite |
 | Business Value | `9.5 / 10` | Surfacing "Engaged Overwork" (`60.1` Eng + `33.3%` attrition), `4.3% -> 41.9%` stress gradient, and `32.3%` manager-transition attrition |
-| Deployment Readiness | `9.0 / 10` | Local `.venv`, `ruff`/`pytest`/WCAG/browser audit, and GitHub Actions CI all green; remaining items: unpatched transitive `pillow 13.0.0` advisory (waived) and optional Streamlit Cloud URL (`[NEEDS INPUT]`) |
+| Deployment Readiness | `9.5 / 10` | Local `.venv`, `ruff`/`pytest`/WCAG/browser audit, GitHub Actions CI (`53117242852`), and live Streamlit Community Cloud URL (`HTTP 200`, rendered UI verified) are all green; only unpatched transitive `pillow 13.0.0` advisory remains waived until Pillow `> 13.0.0` ships |
